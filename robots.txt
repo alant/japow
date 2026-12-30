@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://japow.ahtang.com/sitemap.xml
