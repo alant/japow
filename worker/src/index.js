@@ -254,16 +254,18 @@ async function resorts() {
 const OM_HOURLY = new Set(['snowfall', 'temperature_2m', 'weather_code', 'precipitation', 'rain', 'wind_gusts_10m']);
 const OM_MODELS = new Set(['jma_seamless', 'best_match']);
 function forecastUrl(q) {
-  const nums = k => (q.get(k) || '').split(',').map(Number);
+  // An empty segment ("elevation=", a trailing comma) is NaN, not 0; past_days 0–1 and forecast_days 1–10, whole days.
+  const nums = k => (q.get(k) || '').split(',').map(v => v.trim() === '' ? NaN : Number(v));
   const lat = nums('latitude'), lon = nums('longitude'), elev = nums('elevation');
   const hourly = (q.get('hourly') || '').split(','), models = (q.get('models') || '').split(',');
+  const past = q.get('past_days') ? Number(q.get('past_days')) : 0, days = q.get('forecast_days') ? Number(q.get('forecast_days')) : 7;
   const ok = lat.length >= 1 && lat.length <= 12 && lon.length === lat.length && elev.length === lat.length
-    && lat.every((v, i) => inBox(v, lon[i])) && elev.every(v => v >= 0 && v < 2500)
-    && hourly.every(v => OM_HOURLY.has(v)) && models.every(v => OM_MODELS.has(v))
-    && q.get('timezone') === 'Asia/Tokyo' && +q.get('past_days') <= 1 && +q.get('forecast_days') <= 10;
+    && lat.every((v, i) => inBox(v, lon[i])) && elev.every(v => Number.isFinite(v) && v >= 0 && v < 2500)
+    && hourly.every(v => OM_HOURLY.has(v)) && models.every(v => OM_MODELS.has(v)) && q.get('timezone') === 'Asia/Tokyo'
+    && Number.isInteger(past) && past >= 0 && past <= 1 && Number.isInteger(days) && days >= 1 && days <= 10;
   if (!ok) return null;
   const p = new URLSearchParams({ latitude: lat.join(','), longitude: lon.join(','), elevation: elev.join(','), hourly: hourly.join(','),
-    models: models.join(','), timezone: 'Asia/Tokyo', past_days: String(+q.get('past_days') || 0), forecast_days: String(+q.get('forecast_days') || 7) });
+    models: models.join(','), timezone: 'Asia/Tokyo', past_days: String(past), forecast_days: String(days) });
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
 async function forecast(url) {

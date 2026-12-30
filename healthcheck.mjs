@@ -48,8 +48,10 @@ async function checks() {
   if (!style.layers?.some(l => JSON.stringify(l.layout?.['text-field'] || '').includes('name:latin'))) throw new Error('openfreemap: liberty style has no name:latin labels');
 
   // AMeDAS: Kutchan (Niseko) must have a snow-depth reading from the last 6 hours.
-  const latest = Date.parse((await (await get('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt', 'amedas latest')).text()).trim());
-  if (!latest || Date.now() - latest > 3 * 3600e3) throw new Error(`amedas: latest_time.txt is stale or not a time (${new Date(latest).toISOString()})`);
+  // The raw text goes in the message when it isn't a time (new Date(NaN).toISOString() would throw instead).
+  const latestRaw = (await (await get('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt', 'amedas latest')).text()).trim();
+  const latest = Date.parse(latestRaw);
+  if (!Number.isFinite(latest) || Date.now() - latest > 3 * 3600e3) throw new Error(`amedas: latest_time.txt is stale or not a time (${Number.isFinite(latest) ? new Date(latest).toISOString() : latestRaw.slice(0, 80)})`);
   let depth = null;
   for (const ms of [latest, latest - 3 * 3600e3]) {
     const j = await json(`https://www.jma.go.jp/bosai/amedas/data/point/16217/${block(ms)}.json`, 'amedas kutchan').catch(() => null);
@@ -72,7 +74,8 @@ async function checks() {
   const road = await json(`${API}/v1/road`, 'japow-api /v1/road', 60000);
   if (!Array.isArray(road.closures) || !(road.cameras?.length >= 10) || !(road.weather?.length >= 10))
     throw new Error(`japow-api /v1/road: missing data (${(road.errors || []).join('; ') || `closures ${road.closures?.length}, cameras ${road.cameras?.length}, weather ${road.weather?.length}`})`);
-  if (Date.now() - road.asOf > 2 * 3600e3) throw new Error(`japow-api /v1/road: MLIT data is from ${new Date(road.asOf).toISOString()}`);
+  // A missing or non-numeric asOf fails too (Date.now() - undefined is NaN, which no comparison catches).
+  if (!Number.isFinite(road.asOf) || Date.now() - road.asOf > 2 * 3600e3) throw new Error(`japow-api /v1/road: MLIT data is from ${Number.isFinite(road.asOf) ? new Date(road.asOf).toISOString() : `an unknown time (asOf: ${road.asOf})`}`);
   const rs = await json(`${API}/v1/resorts`, 'japow-api /v1/resorts');
   if (!(rs.rusutsu?.lifts?.length >= 10)) throw new Error(`japow-api /v1/resorts: no Rusutsu lifts (${(rs.errors || []).join('; ') || 'no errors listed'})`);
   const cam = road.cameras.find(c => c.frames?.length);

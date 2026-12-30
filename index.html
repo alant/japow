@@ -200,8 +200,10 @@
   /* The card's top edge in the resort's color. Niseko and Kiroro are both orange brands, so color alone can't tell them
      apart: Niseko's edge is orange and black stripes (its orange-on-black wordmark), Kiroro's plain orange, matching
      their badges (dark vs light) and map labels (black vs white fill). */
-  .card.resort { position: relative; overflow: hidden; }
-  .card.resort::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--redge, var(--rc)); }
+  .card.resort { position: relative; }
+  /* The edge's own top corners are rounded to the card's (10px radius less its 1px border), so nothing has to clip the
+     card: an overflow: hidden here cut off long text that couldn't wrap. */
+  .card.resort::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; border-radius: 9px 9px 0 0; background: var(--redge, var(--rc)); }
   .card.resort.niseko { --redge: repeating-linear-gradient(135deg, var(--niseko) 0 8px, var(--niseko-bg) 8px 14px); }
   :root[data-theme="dark"] .card.resort.niseko { --redge: repeating-linear-gradient(135deg, var(--niseko) 0 8px, #6b6560 8px 14px); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card.resort.niseko { --redge: repeating-linear-gradient(135deg, var(--niseko) 0 8px, #6b6560 8px 14px); } }
@@ -453,7 +455,9 @@ try {
 const q = new URLSearchParams(location.search);
 if (q.get('day')) state.day = q.get('day');
 if (q.get('route')) state.route = q.get('route');
-if (q.get('from')) state.from = q.get('from');
+// A ?from= link without ?route= starts from that place: a route saved from elsewhere would otherwise pull state.from
+// back to its own start once routes.json loads (loadRoutes()).
+if (q.get('from')) { state.from = q.get('from'); if (!q.get('route')) state.route = null; }
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ lang: state.lang === 'auto' ? undefined : state.lang, units: state.units, theme: state.theme, from: state.from, route: state.route })); } catch {} };
 function saveUrl() {
   const p = new URLSearchParams();
@@ -643,23 +647,28 @@ async function loadWarnings() {
 async function loadYuki() {
   const Y = 'https://web-api.yukiyama.biz/web-api';
   const l = lang() === 'zh' ? 'ja' : 'en';  // Chinese readers get the Japanese (kanji) lift names
+  const failed = [];
   await Promise.all(RESORTS.flatMap(r => r.areas).map(async a => {
     const [wx, lifts, courses] = await Promise.all([
       fetchJson(`${Y}/latest-weather/backward?lang=${l}&skiareaId=${a.id}`, 'yukiyama'),
       a.noLifts ? null : fetchJson(`${Y}/latest-facility/backward?facilityType=lift&lang=${l}&skiareaId=${a.id}`, 'yukiyama'),
       // Courses (trails) in English, whatever the page's language: Kiroro's zones are read from the English names.
-      a.noLifts ? null : fetchJson(`${Y}/latest-facility/backward?facilityType=course&lang=en&skiareaId=${a.id}`, 'yukiyama').catch(() => null),
+      // Optional extras fall back quietly on the page (no trail counts), but still report, so a broken endpoint reaches Sentry.
+      a.noLifts ? null : fetchJson(`${Y}/latest-facility/backward?facilityType=course&lang=en&skiareaId=${a.id}`, 'yukiyama').catch(err => { report('yukiyama', err.message, err.level); return null; }),
     ]);
     // In Chinese, lift names are yukiyama's Japanese ones (kanji read naturally), with the English name beside any that's
     // written in kana (アンヌプリゴンドラ（Annupuri Gondola）), which Chinese readers don't read as easily.
     let ls = lifts?.results || null;
     if (ls && l === 'ja') {
-      const en = await fetchJson(`${Y}/latest-facility/backward?facilityType=lift&lang=en&skiareaId=${a.id}`, 'yukiyama').catch(() => null);
+      const en = await fetchJson(`${Y}/latest-facility/backward?facilityType=lift&lang=en&skiareaId=${a.id}`, 'yukiyama').catch(err => { report('yukiyama', err.message, err.level); return null; });
       const enById = new Map((en?.results || []).map(x => [x.id, x.name]));
       ls = ls.map(x => /[\u3040-\u30ff]/.test(x.name) && enById.get(x.id) && enById.get(x.id) !== x.name ? { ...x, name: `${x.name}（${enById.get(x.id)}）` } : x);
     }
     data.yuki[a.id] = { wx: wx.results || [], lifts: ls, courses: courses?.results || null };
-  }).map(p => p.catch(err => report('yukiyama', err.message, err.level))));
+  }).map(p => p.catch(err => { failed.push(err); report('yukiyama', err.message, err.level); })));
+  // Areas that didn't load are each reported above; the load as a whole fails (data.errors.yuki, the ! note) when any
+  // did, so their cards say "not available" instead of "Loading…". The areas that loaded still show.
+  if (failed.length) throw new SourceError(`yukiyama: ${failed.length} of ${RESORTS.flatMap(r => r.areas).length} areas didn't load (${failed[0].message})`, failed[0].level);
 }
 
 // Rusutsu's lifts, from the Worker (rusutsu.com has no CORS), in yukiyama's shape so areaLifts() treats them alike.
@@ -782,7 +791,8 @@ function trailsOf(a) {
 // Whether an area's lifts are outside their hours now (before the first starts or after the last stops, Japan time).
 // Then its trail statuses aren't today's yet: some resorts keep yesterday's, others reset every trail to closed.
 function closedNowFor(a) {
-  const ls = a.noLifts ? rusutsuLifts() : data.yuki[a.id]?.lifts;
+  // Retired (休止) lifts left out, as in areaLifts(): one with old hours could keep an area "open" after the rest stop.
+  const ls = (a.noLifts ? rusutsuLifts() : data.yuki[a.id]?.lifts)?.filter(l => !/休止/.test(l.name));
   const mins = s => { const m = /^(\d{1,2}):(\d\d)/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const st = (ls || []).map(l => mins(l.start_time)).filter(v => v != null), en = (ls || []).map(l => mins(l.end_time)).filter(v => v != null);
   if (!st.length || !en.length) return false;
@@ -798,7 +808,10 @@ const beforeOpen = () => ` <span class="note">${esc(t('(before the lifts open: n
 // rather than as sections of their own, so the three cards line up.
 const row = (label, html, cls = '') => `<div class="row${cls ? ` ${cls}` : ''}"><span class="lbl">${esc(label)}</span><div class="rv">${html}</div></div>`;
 // "·"-separated parts that never break inside, so a narrow card wraps between them (epic's line()).
-const parts = list => list.filter(Boolean).map(p => `<span class="pt">${p}</span>`).join(' · ');
+const parts = list => list.filter(Boolean).map(p => p.startsWith('<span class="ft">') ? p : `<span class="pt">${p}</span>`).join(' · ');
+// A resort's own free text (yukiyama's course state, rusutsu.com's conditions) can be longer than a phone's column, so
+// it wraps instead of keeping to one line like the figures (parts() leaves it out of .pt).
+const freeText = s => `<span class="ft">${esc(s)}</span>`;
 const mins = s => { const m = /^(\d{1,2}):(\d\d)/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const hhmm = v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
 // An area's lifts (retired 休止 ones left out), the hours most of them keep, and whether they're outside their hours
@@ -823,7 +836,7 @@ function reportParts(a) {
     const fresh = Math.max(...rr.spots.map(sp => sp.new24));
     if (fresh) out.push(esc(t('New {n}', { n: fmtLen(fresh) })));
     out.push(esc(t('Season {n}', { n: fmtLen(Math.max(...rr.spots.map(sp => sp.season))) })));
-    if (rr.spots[0].conditions) out.push(esc(rr.spots[0].conditions));
+    if (rr.spots[0].conditions) out.push(freeText(rr.spots[0].conditions));
     out.push(`<span class="note">${esc(t('report {ago}', { ago: ago(rr.at) }))}</span>`);
     return out;
   }
@@ -845,7 +858,7 @@ function reportParts(a) {
   const fresh = Math.max(0, ...y.wx.map(w => w.snow_accumulation_difference || 0));
   if (fresh) out.push(esc(t('New {n}', { n: fmtLen(fresh) })));
   const course = y.wx.find(w => w.cource_state)?.cource_state;
-  if (course) out.push(esc(course));
+  if (course) out.push(freeText(course));
   const updated = Math.max(0, ...y.wx.map(w => Date.parse(w.updateDate) || 0));
   out.push(`<span class="note">${esc(t('report {ago}', { ago: ago(updated) }))}</span>`);
   return out;
@@ -879,7 +892,11 @@ function areasRow(r) {
       if (names('hold')) out.push(`<div><b style="color:var(--bad)">${esc(t('On hold: {lifts}', { lifts: names('hold') }))}</b></div>`);
       if (names('slow')) out.push(`<div><b style="color:var(--warn)">${esc(t('Slowed: {lifts}', { lifts: names('slow') }))}</b></div>`);
     }
-  } else out.push(`<div>${parts([esc(data.errors.resorts || data.errors.yuki ? t('Lift status not available; see the resort’s page.') : t('Loading lift status…')), detailsLink])}</div>`);
+  } else {
+    // The resort's own source: rusutsu.com (through the Worker) for Rusutsu, yukiyama for the others.
+    const failed = r.areas.some(a => a.noLifts) ? data.errors.resorts : data.errors.yuki;
+    out.push(`<div>${parts([esc(failed ? t('Lift status not available; see the resort’s page.') : t('Loading lift status…')), detailsLink])}</div>`);
+  }
   const trs = per.filter(x => x.tr);
   if (trs.length) {
     const open = trs.reduce((n, x) => n + x.tr.open, 0), total = trs.reduce((n, x) => n + x.tr.total, 0);
@@ -1195,6 +1212,9 @@ function renderMap(route, m) {
       .bindTooltip(`${i + 1}. ${esc(c.name.ja)}`).on('click', () => openCam(i)).addTo(layers);
   });
   map.fitBounds(sel.getBounds(), { padding: [20, 20] });
+  // fitBounds() doesn't move the map when the route is the same (a language switch), so no moveend places the labels
+  // again for their new text: do it here.
+  requestAnimationFrame(() => placeOtherLabels(map, map._others));
 }
 // Each other ski area's label goes right of its dot, else left, above or below, wherever it overlaps no marker (the
 // resorts' labels, camera pins, closure dots, the other dots) and no label placed before it, and stays inside the map;
