@@ -3,6 +3,10 @@
 //
 //   GET /v1/road   Hokkaido road closures (通行規制), road cameras and road weather stations around Sapporo, CTS,
 //                  Lake Toya, Niseko, Rusutsu and Kiroro, from MLIT's 道路情報提供システム (road-info-prvs.mlit.go.jp)
+//   GET /v1/resorts lift status for the resorts yukiyama doesn't cover: Rusutsu, from rusutsu.com
+//   GET /v1/forecast Open-Meteo's forecast for the page's points, cached 30 minutes, so visitors share one fetch
+//                  instead of each spending its own network's free quota (10,000 calls a day per IP; the page's
+//                  request counts as about 20). Only the page's own request is accepted (see forecastUrl()).
 //
 // MLIT's JSON sends CORS only to www.jartic-ri2maps.org, and lives under a folder that changes every 5 minutes
 // (`backup/<yyyymmddhhmmss>/<key>/`), named in a script tag of every page; so the Worker reads a page first to learn
@@ -17,8 +21,8 @@
 const ORIGINS = [/^https:\/\/japow\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'japow.ahtang.com (+https://japow.ahtang.com; conditions page)';
 // Bump SHAPE when the answer's JSON shape changes, so cached answers from the old code are dropped at once.
-const SHAPE = 1;
-const TTL = { road: 300 };  // seconds
+const SHAPE = 4;
+const TTL = { road: 300, resorts: 300, forecast: 1800 };  // seconds
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
 
 // ---------- MLIT road information ----------
@@ -187,6 +191,95 @@ async function road(ctx) {
   return { status: body.closures || body.cameras || body.weather ? 200 : 502, body };
 }
 
+// ---------- resort lift status ----------
+// Rusutsu: rusutsu.com's lift page loads assets/partial/ajax/trail-and-lift/get-front.php (no CORS), a list of lifts
+// with a key, the Japanese name, a status in Japanese and the hours ("sh":"9","sm":"0" … ; 0:00-0:00 means it isn't
+// running this season or today). Statuses as rusutsu.com's own output-lift.js reads them: 運転中 running, 減速運転
+// slowed, 運行待ち waiting to start, 待機調査中 on hold (being checked), anything else (運休/本日営業終了…) closed.
+// They're mapped to yukiyama's status names, so the page treats every resort's lifts the same way.
+const RUSUTSU_STATUS = { '運転中': 'OPERATING', '減速運転': 'OPERATION_SLOWED', '運行待ち': 'STANDBY', '待機調査中': 'OPERATION_TEMPORARILY_SUSPENDED' };
+async function rusutsu() {
+  const url = 'https://rusutsu.com/assets/partial/ajax/trail-and-lift/get-front.php';
+  const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) { res.body?.cancel(); throw new Error(`Rusutsu: HTTP ${res.status} from ${url}`); }
+  let d;
+  try { d = JSON.parse(await res.text()); } catch { throw new Error(`Rusutsu: ${url} is not JSON (page layout changed?)`); }
+  if (!Array.isArray(d.lift)) throw new Error(`Rusutsu: no "lift" list in ${url}`);
+  const hm = (h, m) => `${+h}:${String(+m).padStart(2, '0')}`;
+  // Trails by mountain (west, east, isola; the parks and other groups are left out): オープン open, 一部規制あり
+  // open with part of it restricted, クローズ closed.
+  const trails = {};
+  for (const g of ['west', 'east', 'isola']) {
+    const list = d.trail?.[g] || [];
+    trails[g] = { open: list.filter(x => x.stat !== 'クローズ').length, total: list.length };
+  }
+  return {
+    at: +d.other?.update ? +d.other.update * 1000 : null,
+    trails,
+    lifts: d.lift.map(l => {
+      // Missing or non-numeric hours count as none, like 0:00-0:00 (NaN === NaN is false, and hm() would write "NaN:NaN").
+      const none = ![l.sh, l.sm, l.eh, l.em].every(v => v != null && v !== '' && Number.isFinite(+v)) || (+l.sh === +l.eh && +l.sm === +l.em);
+      return { key: l.k, name: l.nm, raw: l.stat, status: RUSUTSU_STATUS[l.stat] || 'SUSPENDED',
+        start_time: none ? null : hm(l.sh, l.sm), end_time: none ? null : hm(l.eh, l.em), remark: l.remark || null };
+    }),
+  };
+}
+// Rusutsu's snow report (the English page, rusutsu.com/en/snow-and-weather-report/), one block per mountain:
+// "West Mt. -11℃ Snow Accumulation 50cm 24-hour Snowfall 11cm Snow Quality Powder Snow Ski Resort Conditions Some Runs
+// Open Total Snowfall 141cm", then East Mt. and Mt. Isola, under "Update Date : 30/12/2026(Wed.) 7:35" (Japan time).
+const RUSUTSU_SPOTS = { 'West Mt.': 'west', 'East Mt.': 'east', 'Mt. Isola': 'isola' };
+async function rusutsuReport() {
+  const url = 'https://rusutsu.com/en/snow-and-weather-report/';
+  const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) { res.body?.cancel(); throw new Error(`Rusutsu report: HTTP ${res.status} from ${url}`); }
+  // Tags become spaces (each value is in its own <dd>, so stripping them alone would run "Accumulation50cm" together).
+  const text = clean((await res.text()).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' '));
+  const spots = [];
+  for (const m of text.matchAll(/(West Mt\.|East Mt\.|Mt\. Isola) (-?\d+(?:\.\d+)?)℃ Snow Accumulation (\d+)cm 24-hour Snowfall \+?(\d+)cm Snow Quality (.+?) Ski Resort Conditions (.+?) Total Snowfall (\d+)cm/g))
+    spots.push({ k: RUSUTSU_SPOTS[m[1]], temp: +m[2], depth: +m[3], new24: +m[4], quality: m[5], conditions: m[6], season: +m[7] });
+  if (!spots.length) throw new Error(`Rusutsu report: no "West Mt. … Snow Accumulation …" blocks in ${url} (page layout changed?)`);
+  const u = text.match(/Update Date : (\d\d)\/(\d\d)\/(\d{4})\([^)]*\) (\d{1,2}):(\d\d)/);
+  return { at: u ? Date.UTC(+u[3], +u[2] - 1, +u[1], +u[4] - 9, +u[5]) : null, spots };
+}
+async function resorts() {
+  const [r, rep] = await Promise.allSettled([rusutsu(), rusutsuReport()]);
+  const body = { rusutsu: r.value ? { ...r.value, report: rep.value ?? null } : null, errors: [r.reason?.message, rep.reason?.message].filter(Boolean) };
+  return { status: body.rusutsu ? 200 : 502, body };
+}
+
+// ---------- forecast ----------
+// The page's Open-Meteo request, passed through only if it's the page's kind of request, so the Worker can't be used
+// as an open proxy that spends its quota: up to 12 points inside the Hokkaido box, only the variables and models the
+// page asks for, Japan time, at most 10 days ahead and 1 back. The cache key is the checked query, so every visitor
+// with the same page (the same points) shares one answer per data center for 30 minutes.
+const OM_HOURLY = new Set(['snowfall', 'temperature_2m', 'weather_code', 'precipitation', 'rain', 'wind_gusts_10m']);
+const OM_MODELS = new Set(['jma_seamless', 'best_match']);
+function forecastUrl(q) {
+  // An empty segment ("elevation=", a trailing comma) is NaN, not 0; past_days 0–1 and forecast_days 1–10, whole days.
+  const nums = k => (q.get(k) || '').split(',').map(v => v.trim() === '' ? NaN : Number(v));
+  const lat = nums('latitude'), lon = nums('longitude'), elev = nums('elevation');
+  const hourly = (q.get('hourly') || '').split(','), models = (q.get('models') || '').split(',');
+  const past = q.get('past_days') ? Number(q.get('past_days')) : 0, days = q.get('forecast_days') ? Number(q.get('forecast_days')) : 7;
+  const ok = lat.length >= 1 && lat.length <= 12 && lon.length === lat.length && elev.length === lat.length
+    && lat.every((v, i) => inBox(v, lon[i])) && elev.every(v => Number.isFinite(v) && v >= 0 && v < 2500)
+    && hourly.every(v => OM_HOURLY.has(v)) && models.every(v => OM_MODELS.has(v)) && q.get('timezone') === 'Asia/Tokyo'
+    && Number.isInteger(past) && past >= 0 && past <= 1 && Number.isInteger(days) && days >= 1 && days <= 10;
+  if (!ok) return null;
+  const p = new URLSearchParams({ latitude: lat.join(','), longitude: lon.join(','), elevation: elev.join(','), hourly: hourly.join(','),
+    models: models.join(','), timezone: 'Asia/Tokyo', past_days: String(past), forecast_days: String(days) });
+  return `https://api.open-meteo.com/v1/forecast?${p}`;
+}
+async function forecast(url) {
+  const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+  const text = await res.text();
+  let body;
+  try { body = JSON.parse(text); } catch { return { status: 502, body: { error: `Open-Meteo: HTTP ${res.status}, not JSON` } }; }
+  // Open-Meteo's own error ({ error: true, reason }) is passed on with its status, so the page can say why (a 429 makes
+  // the page fall back to calling Open-Meteo itself, from the visitor's own IP).
+  if (!res.ok) return { status: res.status, body: { error: `Open-Meteo: HTTP ${res.status}${body.reason ? ` (${body.reason})` : ''}`, reason: body.reason } };
+  return { status: 200, body: Array.isArray(body) ? body : [body] };
+}
+
 // ---------- plumbing ----------
 function cors(req) {
   const o = req.headers.get('origin');
@@ -204,8 +297,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors(req), 'access-control-allow-methods': 'GET', 'access-control-max-age': '86400' } });
     if (req.method !== 'GET') return json({ error: 'GET only' }, 405, req);
     if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
-    const kind = { '/v1/road': 'road' }[url.pathname];
-    if (!kind) return json({ error: 'not found', endpoints: ['/v1/road'] }, 404, req);
+    const kind = { '/v1/road': 'road', '/v1/resorts': 'resorts', '/v1/forecast': 'forecast' }[url.pathname];
+    if (!kind) return json({ error: 'not found', endpoints: ['/v1/road', '/v1/resorts', '/v1/forecast'] }, 404, req);
+    const omUrl = kind === 'forecast' ? forecastUrl(url.searchParams) : null;
+    if (kind === 'forecast' && !omUrl) return json({ error: "forecast: not the page's request (points outside Hokkaido, or other variables)" }, 400, req);
 
     if (env.RATE_LIMITER) {
       const ip = req.headers.get('cf-connecting-ip') || 'unknown';
@@ -214,21 +309,23 @@ export default {
     }
 
     // This data center's cache, keyed by path and SHAPE only, so every visitor here shares one answer.
-    const cache = caches.default, key = new Request(`https://japow-api.cache/${kind}?shape=${SHAPE}`);
+    const cache = caches.default, key = new Request(`https://japow-api.cache/${kind}?shape=${SHAPE}${omUrl ? `&q=${encodeURIComponent(new URL(omUrl).search)}` : ''}`);
     const hit = await cache.match(key);
-    if (hit) return json(await hit.json(), hit.status, req, { 'x-cache': 'hit' });
+    // Stored with status 200 and the real one in x-status: the Cache API won't store a 4xx/5xx, and a failure (an
+    // Open-Meteo 429, say) should be cached for 60 s too, so visitors don't all retry it at once.
+    if (hit) return json(await hit.json(), +hit.headers.get('x-status') || hit.status, req, { 'x-cache': 'hit' });
 
     let status, body;
     try {
-      ({ status, body } = await road(ctx));
-      for (const e of body.errors) console.error(e);
+      ({ status, body } = kind === 'road' ? await road(ctx) : kind === 'resorts' ? await resorts() : await forecast(omUrl));
+      for (const e of body.errors || (body.error ? [body.error] : [])) console.error(e);
     } catch (err) {
       console.error(err.stack || err.message);
       status = 502; body = { error: err.message };
     }
-    body.fetched = Date.now();
+    if (!Array.isArray(body)) body.fetched = Date.now();
     ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), {
-      status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ttlOf(kind, status)}` },
+      status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ttlOf(kind, status)}`, 'x-status': String(status) },
     })));
     return json(body, status, req, { 'x-cache': 'miss' });
   },
