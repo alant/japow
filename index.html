@@ -213,8 +213,9 @@
   .otherpin span { position: absolute; visibility: hidden; font: 600 10.5px/1.2 system-ui, sans-serif; color: var(--ink); opacity: .8; white-space: nowrap;
     text-shadow: 0 0 2px var(--panel), 0 0 2px var(--panel), 0 0 3px var(--panel), 0 0 4px var(--panel); pointer-events: none; }
   .otherpin span.on { visibility: visible; }
-  /* TOWNS: drawn like the vector map's own town names (dark grey, white halo), centered on the town. */
-  .townlabel { width: auto !important; height: auto !important; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; pointer-events: none;
+  /* TOWNS: drawn like the vector map's own town names (dark grey, white halo), centered on the town. The class is on an
+     inner span, as with .rpin: Leaflet's own inline transform on the marker element would override this one. */
+  .townlabel { display: inline-block; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; pointer-events: none;
     font: 600 12px/1.15 "Noto Sans", system-ui, sans-serif; color: #333; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
   .rpin { display: inline-block; transform: translate(-50%, -50%); pointer-events: none; }
   /* Closure pins, as on epic: 🚧 in a white circle ringed in the closure color; restrictions ringed in amber; a road
@@ -837,7 +838,7 @@ function reportParts(a) {
     if (fresh) out.push(esc(t('New {n}', { n: fmtLen(fresh) })));
     out.push(esc(t('Season {n}', { n: fmtLen(Math.max(...rr.spots.map(sp => sp.season))) })));
     if (rr.spots[0].conditions) out.push(freeText(rr.spots[0].conditions));
-    out.push(`<span class="note">${esc(t('report {ago}', { ago: ago(rr.at) }))}</span>`);
+    if (rr.at) out.push(`<span class="note">${esc(t('report {ago}', { ago: ago(rr.at) }))}</span>`);
     return out;
   }
   const y = data.yuki[a.id];
@@ -1140,6 +1141,16 @@ async function baseLayer() {
     // Relabel once the style is in (the style loads after the layer is added); later language switches call it directly.
     const gl = glLayer.getMaplibreMap();
     if (gl.isStyleLoaded()) mapLabels(); else gl.once('load', mapLabels);
+    // The style (or its tiles' manifest) failing to load is an 'error' event, not a throw: fall back to OSM's raster
+    // tiles then too, instead of a blank map. Errors once the style is in (a tile here and there) are left to MapLibre.
+    gl.on('error', function onErr(e) {
+      if (gl.isStyleLoaded()) return;
+      gl.off('error', onErr);
+      report('basemap', `basemap: ${e.error?.message || 'OpenFreeMap style failed to load'}; showing OSM raster tiles`, 'warning');
+      map.removeLayer(glLayer); glLayer = null;
+      if (townLayer) { map.removeLayer(townLayer); townLayer = null; }
+      osm();
+    });
     // In a pane inside the tile pane, so dark mode's invert filter turns them with the map they sit on.
     map.createPane('towns', map.getPane('tilePane')).style.zIndex = 650;
     townLayer = L.layerGroup().addTo(map);
@@ -1154,7 +1165,7 @@ let townLayer;
 function renderTowns() {
   if (!townLayer) return;
   townLayer.clearLayers();
-  for (const tw of TOWNS) L.marker([tw.lat, tw.lon], { pane: 'towns', icon: L.divIcon({ className: 'townlabel', html: lang() === 'zh' ? esc(tw.zh) : `${esc(tw.name)}<br>${esc(tw.ja)}`, iconSize: [0, 0] }), keyboard: false, interactive: false, zIndexOffset: -3000 }).addTo(townLayer);
+  for (const tw of TOWNS) L.marker([tw.lat, tw.lon], { pane: 'towns', icon: L.divIcon({ className: '', html: `<span class="townlabel">${lang() === 'zh' ? esc(tw.zh) : `${esc(tw.name)}<br>${esc(tw.ja)}`}</span>`, iconSize: [0, 0] }), keyboard: false, interactive: false, zIndexOffset: -3000 }).addTo(townLayer);
 }
 // The label layers' text in the page's language: the style's own (romaji, then Japanese) in English; in Chinese the
 // Chinese name, else the Japanese. Road numbers (shields) aren't names and are left alone.

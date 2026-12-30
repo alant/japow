@@ -217,7 +217,8 @@ async function rusutsu() {
     at: +d.other?.update ? +d.other.update * 1000 : null,
     trails,
     lifts: d.lift.map(l => {
-      const none = +l.sh === +l.eh && +l.sm === +l.em;
+      // Missing or non-numeric hours count as none, like 0:00-0:00 (NaN === NaN is false, and hm() would write "NaN:NaN").
+      const none = ![l.sh, l.sm, l.eh, l.em].every(v => v != null && v !== '' && Number.isFinite(+v)) || (+l.sh === +l.eh && +l.sm === +l.em);
       return { key: l.k, name: l.nm, raw: l.stat, status: RUSUTSU_STATUS[l.stat] || 'SUSPENDED',
         start_time: none ? null : hm(l.sh, l.sm), end_time: none ? null : hm(l.eh, l.em), remark: l.remark || null };
     }),
