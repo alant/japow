@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The small backend for japow.ahtang.com (see src/index.js and ../AGENTS.md).
+  "name": "japow-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "japow-api.ahtang.com", "custom_domain": true }],
+  // Also served at japow-api.<account>.workers.dev for the GitHub health check: that host isn't on the ahtang.com
+  // zone, so Bot Fight Mode (which challenges GitHub's Azure runners) doesn't apply. Browsers use the custom domain.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Per-IP limit on top of the edge cache: 60 requests a minute is far above what one open page needs.
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }],
+  "observability": { "enabled": true }
+}

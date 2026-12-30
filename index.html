@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Google tag (served through container GTM-T8BRDPNG) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T8BRDPNG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- Sentry error monitoring (hao-iv/japow). The DSN is public: it can only send events. -->
+<script src="https://browser.sentry-cdn.com/11.25.0/bundle.min.js"
+  integrity="sha384-tN4EKqD/4hG+DvCoU5G6+6Xxf6BXgqAD1XkPrJdTbj/6MhJPvYODU7aXOd8m0Qaq" crossorigin="anonymous"></script>
+<script>
+  // Crawlers and headless browsers often abort third-party requests, so their failures aren't outages.
+  const BOT = navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless|Google-|Nexus 5X Build\/MMB29P/i.test(navigator.userAgent);
+  window.Sentry && Sentry.init({
+    dsn: 'https://e835d047be639a406e9cec71ece542b1@o4512544618708992.ingest.us.sentry.io/4512687683600384',
+    environment: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'development' : 'production',
+    beforeSend: event => BOT ? null : event,
+  });
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hokkaido Powder Conditions: Niseko, Rusutsu, Kiroro snow, wind and roads</title>
+<meta name="description" content="For skiers in Hokkaido choosing between Niseko, Rusutsu and Kiroro: JMA snow forecast, summit wind, lifts on hold, measured snow, weather warnings, and road closures and cameras from Sapporo, New Chitose Airport and Lake Toya on one page.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b5d8f">
+<link rel="canonical" href="https://japow.ahtang.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hokkaido Powder Conditions">
+<meta property="og:url" content="https://japow.ahtang.com/">
+<meta property="og:title" content="Hokkaido Powder Conditions">
+<meta property="og:description" content="Niseko, Rusutsu and Kiroro: snow forecast, summit wind, lifts on hold, road closures and cameras in one place.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+  integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="anonymous">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+  integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous"></script>
+<script src="i18n-zh.js"></script>
+<script>
+  // Apply a saved theme and the language before first paint, so the page doesn't flash.
+  try {
+    const p = JSON.parse(localStorage.getItem('japow.prefs')) || {};
+    if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme;
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+    const zh = p.lang === 'zh' || (p.lang !== 'en' && langs[0]?.toLowerCase().startsWith('zh'));
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  } catch {}
+</script>
+<style>
+  :root {
+    --bg: #f4f7fa; --panel: #fff; --ink: #14202b; --muted: #5b6875; --line: #dde2e7; --accent: #0b5d8f; --soft: #eef2f6;
+    --good: #1e7d46; --warn: #b26a00; --bad: #c62828; --badbg: #fdecec; --warnbg: #fff4e0; --snowbar: #8fb3d9;
+    --route: #0b5d8f; --other: #9aa5b1; --closed: #c62828; --winter: #6b21a8; --chains: #e06c00;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
+      --soft: #1f2a35; --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; --snowbar: #4f7aa6;
+      --route: #6cb6ff; --other: #64717e; --closed: #ff6b6b; --winter: #c084fc; --chains: #ff9a3c; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
+    --soft: #1f2a35; --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; --snowbar: #4f7aa6;
+    --route: #6cb6ff; --other: #64717e; --closed: #ff6b6b; --winter: #c084fc; --chains: #ff9a3c; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  a { color: var(--accent); }
+  header, main, footer { max-width: 1400px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+  header { padding-top: 16px; }
+  .top { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  h1 { font-size: 22px; margin: 0; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  .toggles { display: flex; gap: 8px; flex-shrink: 0; white-space: nowrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
+  .seg button { border: 0; background: none; color: var(--muted); padding: 0 10px; min-height: 36px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  h2 { font-size: 17px; margin: 24px 0 8px; }
+  .note { color: var(--muted); font-size: 12px; }
+  .ja { color: var(--muted); font-weight: normal; }
+  /* Day picker */
+  .days { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: thin; }
+  .days button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; text-align: center; min-width: 64px; white-space: nowrap; }
+  .days button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .days .dn { display: block; font-size: 12px; color: var(--muted); }
+  .days .ds { display: block; font-weight: 600; }
+  /* Resort cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .card h3 { margin: 0 0 2px; font-size: 18px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .card h3 .pass { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+  .tile { background: var(--soft); border-radius: 8px; padding: 8px; min-width: 0; }
+  .tile .k { font-size: 11px; color: var(--muted); }
+  .tile .v { font-size: 20px; font-weight: 700; }
+  .tile .s { font-size: 11px; color: var(--muted); }
+  .tile.hot { background: var(--warnbg); } .tile.bad { background: var(--badbg); }
+  .row { margin: 6px 0; overflow-wrap: anywhere; }
+  .row b { font-weight: 600; }
+  .warnings { display: flex; flex-wrap: wrap; gap: 4px; }
+  .wchip { font-size: 12px; border-radius: 4px; padding: 1px 6px; background: var(--warnbg); color: var(--warn); white-space: nowrap; }
+  .wchip.w { background: var(--badbg); color: var(--bad); font-weight: 600; }
+  .area { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
+  .area summary { cursor: pointer; }
+  .lifts { list-style: none; padding: 0; margin: 4px 0 0; columns: 2; column-gap: 12px; font-size: 12px; }
+  .lifts li { break-inside: avoid; }
+  .st { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+  .st.open { background: var(--good); } .st.slow { background: var(--warn); } .st.hold { background: var(--bad); } .st.closed { background: var(--other); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 13px; }
+  .links a { white-space: nowrap; }
+  /* 10-day grid */
+  .gridwrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  table.grid { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .grid th, .grid td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .grid th:first-child, .grid td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); }
+  .grid .pick { background: var(--soft); }
+  .bar { display: block; height: 4px; background: var(--snowbar); border-radius: 2px; margin: 2px auto 0; }
+  .gust.hot { color: var(--warn); font-weight: 600; } .gust.bad { color: var(--bad); font-weight: 700; }
+  /* Roads */
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .pills button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .pills button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (pointer: coarse) { .pills button { min-height: 44px; } }
+  .roadcard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  @media (max-width: 800px) { .roadcard { grid-template-columns: minmax(0, 1fr); } }
+  #map { height: 460px; border-radius: 10px; border: 1px solid var(--line); }
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .kind { font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; color: #fff; white-space: nowrap; }
+  .kind.closed { background: var(--closed); } .kind.winter { background: var(--winter); } .kind.chains, .kind.lane, .kind.alternating, .kind.other, .kind.moving { background: var(--chains); }
+  .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+  .cam { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; cursor: pointer; padding: 0; text-align: left; color: inherit; font: inherit; }
+  .cam img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; background: var(--soft); }
+  .cam .cap { padding: 6px 8px; font-size: 12px; }
+  .cam .num { display: inline-block; min-width: 18px; text-align: center; background: var(--accent); color: #fff; border-radius: 9px; font-size: 11px; margin-right: 4px; }
+  dialog { border: 0; border-radius: 10px; padding: 0; background: var(--panel); color: var(--ink); max-width: min(760px, 96vw); width: 100%; }
+  dialog::backdrop { background: rgba(0, 0, 0, .6); }
+  .dlghead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; }
+  .dlghead button { border: 0; background: none; font-size: 22px; color: var(--ink); cursor: pointer; min-width: 44px; min-height: 44px; }
+  #camDlg img { width: 100%; display: block; }
+  .frames { display: flex; gap: 6px; padding: 8px 12px 12px; flex-wrap: wrap; }
+  .frames button { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  .frames button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .ipin { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+  .ipin.off { background: var(--other); }
+  .rpin { background: var(--panel); color: var(--ink); border: 2px solid var(--accent); border-radius: 6px; padding: 1px 5px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .leaflet-container { background: var(--soft); font: inherit; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); } }
+  :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+  footer { padding-top: 24px; padding-bottom: 72px; color: var(--muted); font-size: 12px; }
+  footer p { margin: 6px 0; }
+  .fbpill { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px; background: var(--accent); color: #fff; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); white-space: nowrap; }
+  #fbDlg { background: #fff; color: #14202b; max-width: 520px; }
+  #fbDlg .dlghead button { color: #14202b; }
+  #fbFrame { width: 100%; height: 340px; border: 0; display: block; }
+  .status { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  @media (max-width: 480px) { h1 { font-size: 18px; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lifts { columns: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1 id="title" data-t>Hokkaido Powder Conditions</h1>
+    <div class="toggles">
+      <div class="seg" id="unitPick" role="group" aria-label="Units">
+        <button type="button" data-units="metric">cm °C</button><button type="button" data-units="us">in °F</button>
+      </div>
+      <div class="seg" id="langPick" role="group" aria-label="Language / 语言">
+        <button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button>
+      </div>
+    </div>
+  </div>
+  <p class="sub" data-t>Niseko, Rusutsu and Kiroro: fresh snow, summit wind, lifts on hold, and the roads from Sapporo, New Chitose Airport and Lake Toya. All times are Japan time.</p>
+  <p class="status" id="status"></p>
+</header>
+<main>
+  <h2 data-t>Ski day</h2>
+  <div class="days" id="days" role="group" aria-label="Ski day"></div>
+  <div class="cards" id="cards"></div>
+
+  <h2 data-t>Next 10 days</h2>
+  <div class="gridwrap"><table class="grid" id="grid"></table></div>
+  <p class="note" data-t>Fresh snow: 4pm the day before to 4pm, at the summit, from the Japan Meteorological Agency's model (JMA MSM/GSM via Open-Meteo). Gust: the strongest summit gust during lift hours (9am–4pm), from Open-Meteo's best model mix; above 50 km/h, lifts on exposed ridges often go on wind hold.</p>
+
+  <h2 data-t>Roads</h2>
+  <div class="pills" id="fromPick" role="group" aria-label="Starting from"></div>
+  <div class="pills" id="routePick" role="group" aria-label="Route"></div>
+  <div class="roadcard">
+    <div id="routeInfo"></div>
+    <div id="map" role="region" aria-label="Map of the route, road closures and cameras"></div>
+  </div>
+  <h3 id="camsTitle" data-t>Road cameras along the route</h3>
+  <div class="cams" id="cams"></div>
+</main>
+<footer>
+  <p data-t>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), using JMA, ECMWF and other models. Measured snow and weather warnings: <a href="https://www.jma.go.jp/">Japan Meteorological Agency</a> (AMeDAS). Lift status and resort snow reports: <a href="https://yukiyama.biz/">yukiyama</a> and the resorts. Road closures, cameras and road weather: <a href="https://www.road-info-prvs.mlit.go.jp/roadinfo/pc/">MLIT 道路情報提供システム</a>. Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors; route shapes by OSRM.</p>
+  <p data-t>Not an official source. Always check the resort and the road operators before you go: conditions in Hokkaido change by the hour.</p>
+  <p id="noteRoutes" class="note"></p>
+</footer>
+<button type="button" class="fbpill" id="fbOpen" aria-haspopup="dialog" data-t>Feedback</button>
+<dialog id="fbDlg" aria-labelledby="fbDlgTitle">
+  <div class="dlghead"><b id="fbDlgTitle" data-t>Feedback</b><button type="button" id="fbClose" aria-label="Close">×</button></div>
+  <iframe id="fbFrame" title="Feedback form" loading="lazy"></iframe>
+</dialog>
+<dialog id="camDlg" aria-labelledby="camDlgTitle">
+  <div class="dlghead"><b id="camDlgTitle"></b><button type="button" id="camClose" aria-label="Close">×</button></div>
+  <img id="camImg" alt="">
+  <div class="frames" id="camFrames"></div>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('localapi') ? 'http://localhost:8790' : 'https://japow-api.ahtang.com';
+const PREFS = 'japow.prefs';
+const TZ = 'Asia/Tokyo';
+
+// ---------- resorts ----------
+// summit / base: Open-Meteo points (elevation set, so the model is downscaled to that height). amedas: the nearest
+// JMA AMeDAS station that measures snow depth (in the valley town, like a SNOTEL station). jma: the forecast office
+// and the municipalities (class20 codes) whose warnings apply. areas: yukiyama ski area IDs (web-api.yukiyama.biz),
+// read from niseko.ne.jp's lift page scripts (Hirafu 390, Hanazono 379, Village 394, Annupuri 393), rusutsu.com's
+// map link (400; it has snow numbers but no lifts there) and a scan of the IDs (Kiroro 392), Dec 2026.
+const RESORTS = [
+  { id: 'niseko', name: 'Niseko United', ja: 'ニセコユナイテッド', zh: '二世谷联合', passes: ['Ikon', 'Mountain Collective'],
+    summit: { lat: 42.8735, lon: 140.6640, elev: 1200 }, base: { lat: 42.8620, lon: 140.6984, elev: 320 },
+    amedas: { id: '16217', name: 'Kutchan', ja: '倶知安', zh: '俱知安' }, jma: { office: '016000', areas: ['0140000', '0139500'] },
+    areas: [
+      { id: 390, name: 'Grand Hirafu', ja: 'グラン・ヒラフ', zh: '比罗夫' }, { id: 379, name: 'Hanazono', ja: 'HANAZONO', zh: '花园' },
+      { id: 394, name: 'Niseko Village', ja: 'ニセコビレッジ', zh: '二世谷村' }, { id: 393, name: 'Annupuri', ja: 'アンヌプリ', zh: '安努普利' },
+    ],
+    links: [['Lift status', 'https://www.niseko.ne.jp/en/niseko-lift-status/'], ['Website', 'https://www.niseko.ne.jp/en/']] },
+  { id: 'rusutsu', name: 'Rusutsu', ja: 'ルスツ', zh: '留寿都', passes: ['Epic'],
+    summit: { lat: 42.7480, lon: 140.8960, elev: 994 }, base: { lat: 42.7309, lon: 140.9197, elev: 400 },
+    amedas: { id: '16286', name: 'Kimobetsu', ja: '喜茂別', zh: '喜茂别' }, jma: { office: '016000', areas: ['0139700'] },
+    areas: [{ id: 400, name: 'Rusutsu', ja: 'ルスツ', zh: '留寿都', noLifts: true }],
+    links: [['Lift status', 'https://rusutsu.com/en/lift-and-trail-status/'], ['Snow report', 'https://rusutsu.com/en/snow-and-weather-report/']] },
+  { id: 'kiroro', name: 'Kiroro', ja: 'キロロ', zh: '喜乐乐', passes: [],
+    summit: { lat: 43.0700, lon: 140.9750, elev: 1180 }, base: { lat: 43.0636, lon: 140.9989, elev: 570 },
+    amedas: { id: '16126', name: 'Akaigawa', ja: '赤井川', zh: '赤井川' }, jma: { office: '016000', areas: ['0140900'] },
+    areas: [{ id: 392, name: 'Kiroro', ja: 'キロロ', zh: '喜乐乐' }],
+    links: [['Website', 'https://www.kiroro.co.jp/en/']] },
+];
+// Places people start from, and the passes on the routes (Open-Meteo points for weather at the pass).
+const STARTS = [
+  { id: 'sapporo', name: 'Sapporo', ja: '札幌', zh: '札幌', lat: 43.0687, lon: 141.3508 },
+  { id: 'cts', name: 'New Chitose Airport (CTS)', ja: '新千歳空港', zh: '新千岁机场', lat: 42.7868, lon: 141.6830 },
+  { id: 'toya', name: 'Lake Toya', ja: '洞爺湖', zh: '洞爷湖', lat: 42.5658, lon: 140.8219 },
+  { id: 'niseko', name: 'Niseko (Hirafu)', ja: 'ニセコ', zh: '二世谷', lat: 42.8620, lon: 140.6984 },
+];
+const PLACES = { niseko: { name: 'Niseko', ja: 'ニセコ', zh: '二世谷' }, rusutsu: { name: 'Rusutsu', ja: 'ルスツ', zh: '留寿都' }, kiroro: { name: 'Kiroro', ja: 'キロロ', zh: '喜乐乐' },
+  toya: { name: 'Lake Toya', ja: '洞爺湖', zh: '洞爷湖' }, sapporo: { name: 'Sapporo', ja: '札幌', zh: '札幌' }, cts: { name: 'CTS', ja: '新千歳空港', zh: '新千岁机场' } };
+const PASSES = [
+  { id: 'nakayama', name: 'Nakayama Pass', ja: '中山峠', zh: '中山峠', lat: 42.8571, lon: 141.0979, elev: 835 },
+  { id: 'inaho', name: 'Inaho Pass', ja: '稲穂峠', zh: '稻穗峠', lat: 43.0618, lon: 140.6869, elev: 305 },
+  { id: 'bifue', name: 'Bifue Pass', ja: '美笛峠', zh: '美笛峠', lat: 42.7047, lon: 141.1727, elev: 564 },
+  { id: 'kenashi', name: 'Kenashi Pass', ja: '毛無峠', zh: '毛无峠', lat: 43.0930, lon: 140.9952, elev: 642 },
+];
+// JMA warning and advisory codes (the r8 feed, from 2026): code → [English, Chinese, is a warning (警報) not an advisory].
+const WARN = {
+  '02': ['Snowstorm warning', '暴风雪警报', 1], '05': ['Storm warning', '暴风警报', 1], '06': ['Heavy snow warning', '大雪警报', 1],
+  '32': ['Snowstorm emergency warning', '暴风雪特别警报', 1], '35': ['Storm emergency warning', '暴风特别警报', 1], '36': ['Heavy snow emergency warning', '大雪特别警报', 1],
+  '12': ['Heavy snow advisory', '大雪注意报', 0], '13': ['Gale and snow advisory', '风雪注意报', 0], '14': ['Thunderstorm advisory', '雷电注意报', 0],
+  '15': ['Gale advisory', '强风注意报', 0], '20': ['Dense fog advisory', '浓雾注意报', 0], '22': ['Avalanche advisory', '雪崩注意报', 0],
+  '23': ['Low temperature advisory', '低温注意报', 0], '25': ['Ice accretion advisory', '结冰注意报', 0], '26': ['Snow accretion advisory', '积雪附着注意报', 0],
+};
+const LIFT_HOURS = [9, 16];  // summit gusts are judged over these hours
+
+// ---------- state and prefs ----------
+const state = { lang: 'auto', units: 'metric', theme: 'auto', day: null, from: 'sapporo', route: null };
+try { Object.assign(state, JSON.parse(localStorage.getItem(PREFS)) || {}); } catch {}
+const q = new URLSearchParams(location.search);
+if (q.get('day')) state.day = q.get('day');
+if (q.get('route')) state.route = q.get('route');
+if (q.get('from')) state.from = q.get('from');
+const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ lang: state.lang === 'auto' ? undefined : state.lang, units: state.units, theme: state.theme, from: state.from, route: state.route })); } catch {} };
+function saveUrl() {
+  const p = new URLSearchParams();
+  if (state.day && state.day !== today()) p.set('day', state.day);
+  if (state.route) p.set('route', state.route);
+  const url = location.pathname + (p.size ? `?${p}` : '');
+  if (url !== location.pathname + location.search) history.replaceState(null, '', url);
+}
+
+// ---------- language ----------
+const browserLang = () => { const l = navigator.languages?.length ? navigator.languages : [navigator.language]; return l[0]?.toLowerCase().startsWith('zh') ? 'zh' : 'en'; };
+const lang = () => state.lang === 'auto' ? browserLang() : state.lang;
+function t(text, vars) {
+  let s = lang() === 'zh' ? (window.ZH?.[text] ?? text) : text;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+const locale = () => lang() === 'zh' ? 'zh-CN' : 'en-US';
+// A place's name: in English the romaji with the Japanese after it (to match signs and Japanese-only sources); in
+// Chinese the Chinese name, with the Japanese only when it's written differently (katakana, or a simplified kanji).
+function pname(p, { kanji = true } = {}) {
+  if (lang() === 'zh') return esc(p.zh || p.name) + (kanji && p.ja && p.ja !== p.zh ? ` <span class="ja">${esc(p.ja)}</span>` : '');
+  return esc(p.name) + (kanji && p.ja ? ` <span class="ja">${esc(p.ja)}</span>` : '');
+}
+const pplain = p => lang() === 'zh' ? (p.zh || p.name) : p.name;
+function applyStatic() {
+  for (const el of document.querySelectorAll('[data-t]')) {
+    if (el.dataset.en == null) el.dataset.en = el.innerHTML.trim().replace(/\s+/g, ' ');
+    el.innerHTML = t(el.dataset.en);
+  }
+  document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
+  document.title = t('Hokkaido Powder Conditions: Niseko, Rusutsu, Kiroro snow, wind and roads');
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
+  for (const b of document.querySelectorAll('[data-units]')) b.setAttribute('aria-pressed', b.dataset.units === state.units);
+  $('fbClose').setAttribute('aria-label', t('Close'));
+  $('camClose').setAttribute('aria-label', t('Close'));
+}
+
+// ---------- units ----------
+const US = () => state.units === 'us';
+const fmtLen = (cm, { unit = true, dec } = {}) => cm == null ? '–' : US() ? `${(cm / 2.54).toFixed(dec ?? (cm / 2.54 < 10 ? 1 : 0))}${unit ? '″' : ''}` : `${cm.toFixed(dec ?? (cm < 10 && cm % 1 ? 1 : 0))}${unit ? ' cm' : ''}`;
+const fmtT = c => c == null ? '–' : US() ? `${Math.round(c * 9 / 5 + 32)}°` : `${Math.round(c)}°`;
+const fmtW = kmh => kmh == null ? '–' : US() ? `${Math.round(kmh / 1.609)} mph` : `${Math.round(kmh)} km/h`;
+const ms2kmh = ms => ms == null ? null : ms * 3.6;
+const fmtKm = km => US() ? `${Math.round(km / 1.609)} mi` : `${Math.round(km)} km`;
+
+// ---------- time (everything in Japan time) ----------
+const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const d = new Date(`${s}T12:00:00+09:00`); d.setUTCDate(d.getUTCDate() + n); return ymd(d); };
+const dayLabel = s => new Intl.DateTimeFormat(locale(), { timeZone: TZ, weekday: 'short' }).format(new Date(`${s}T12:00:00+09:00`));
+const dateLabel = s => new Intl.DateTimeFormat(locale(), { timeZone: TZ, month: 'numeric', day: 'numeric' }).format(new Date(`${s}T12:00:00+09:00`));
+const timeLabel = ms => ms == null ? '' : new Intl.DateTimeFormat(locale(), { timeZone: TZ, month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
+function ago(ms) {
+  if (ms == null) return '';
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return t('just now');
+  if (m < 60) return t('{n} min ago', { n: m });
+  if (m < 48 * 60) return t('{n} h ago', { n: Math.round(m / 60) });
+  return t('{n} days ago', { n: Math.round(m / 1440) });
+}
+
+// ---------- Sentry reporting ----------
+// Each kind of failure is sent at most once per page load, grouped as one issue per source. Network failures are
+// warnings (usually the visitor's connection); HTTP errors and unusable bodies are errors (the provider changed).
+const reported = new Set();
+function report(kind, message, level = 'error') {
+  console.warn(`[${kind}] ${message}`);
+  if (!window.Sentry || BOT || reported.has(kind) || !navigator.onLine) return;
+  reported.add(kind);
+  Sentry.captureMessage(message, { level, fingerprint: ['data-source', kind], tags: { source: kind } });
+}
+class SourceError extends Error { constructor(msg, level) { super(msg); this.level = level; } }
+async function fetchJson(url, kind, { retry = true, timeout = 30000 } = {}) {
+  let res;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(timeout), cache: url.startsWith(API) ? 'no-store' : 'default' });
+  } catch (err) {
+    if (retry) { await new Promise(r => setTimeout(r, 2000)); return fetchJson(url, kind, { retry: false, timeout }); }
+    throw new SourceError(`${kind}: network error (${err.message}) for ${url}`, 'warning');
+  }
+  if (!res.ok) {
+    let detail = '';
+    try { const j = await res.json(); detail = j.error || (j.errors || []).join('; '); } catch {}
+    throw new SourceError(`${kind}: HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}`, 'error');
+  }
+  try { return await res.json(); } catch { throw new SourceError(`${kind}: response is not JSON from ${url}`, 'error'); }
+}
+
+// ---------- data ----------
+const data = { wx: null, amedas: {}, warn: {}, yuki: {}, road: null, routes: null, errors: {} };
+
+// Open-Meteo: one request for every point. Snow, temperature and weather from JMA's own models (jma_seamless: MSM
+// 5 km for the first days, then GSM), which handle Hokkaido's sea-effect snow better than the global models; gusts
+// from best_match, since JMA's models don't give gusts.
+function wxPoints() {
+  const pts = [];
+  for (const r of RESORTS) { pts.push({ key: `${r.id}.summit`, ...r.summit }, { key: `${r.id}.base`, ...r.base }); }
+  for (const p of PASSES) pts.push({ key: `pass.${p.id}`, ...p });
+  return pts;
+}
+async function loadWeather() {
+  const pts = wxPoints();
+  const url = 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({
+    latitude: pts.map(p => p.lat).join(','), longitude: pts.map(p => p.lon).join(','), elevation: pts.map(p => p.elev).join(','),
+    hourly: 'snowfall,temperature_2m,weather_code,precipitation,rain,wind_gusts_10m', models: 'jma_seamless,best_match',
+    timezone: TZ, past_days: 1, forecast_days: 10,
+  });
+  const j = await fetchJson(url, 'open-meteo');
+  const list = Array.isArray(j) ? j : [j];
+  const out = {};
+  pts.forEach((p, i) => {
+    const h = list[i].hourly;
+    const pick = (v, m) => h[`${v}_${m}`] ?? h[v];
+    out[p.key] = {
+      time: h.time, snow: pick('snowfall', 'jma_seamless'), temp: pick('temperature_2m', 'jma_seamless'),
+      code: pick('weather_code', 'jma_seamless'), rain: pick('rain', 'jma_seamless'),
+      gust: pick('wind_gusts_10m', 'best_match'), snowAlt: pick('snowfall', 'best_match'),
+    };
+  });
+  data.wx = out;
+}
+
+// JMA AMeDAS: snow depth and snowfall over 24 h, hourly, at the station in each resort's valley town.
+// Files are 3-hour blocks (`point/<id>/<yyyymmdd>_<hh>.json`); the latest hourly reading is in the current block or
+// the one before.
+async function loadAmedas() {
+  const LATEST = 'https://www.jma.go.jp/bosai/amedas/data/latest_time.txt';
+  const r = await fetch(LATEST, { cache: 'no-store', signal: AbortSignal.timeout(30000) })
+    .catch(err => { throw new SourceError(`amedas: network error (${err.message}) for ${LATEST}`, 'warning'); });
+  if (!r.ok) throw new SourceError(`amedas: HTTP ${r.status} from ${LATEST}`, 'error');
+  const at = new Date((await r.text()).trim());
+  if (Number.isNaN(at.getTime())) throw new SourceError(`amedas: ${LATEST} is not a time`, 'error');
+  const block = d => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+    const g = k => s.find(x => x.type === k).value; return `${g('year')}${g('month')}${g('day')}_${String(Math.floor(+g('hour') / 3) * 3).padStart(2, '0')}`; };
+  await Promise.all(RESORTS.map(async r => {
+    const id = r.amedas.id;
+    let best = null;
+    for (const d of [at, new Date(at - 3 * 3600e3)]) {
+      const j = await fetchJson(`https://www.jma.go.jp/bosai/amedas/data/point/${id}/${block(d)}.json`, 'amedas', { retry: false }).catch(() => null);
+      if (!j) continue;
+      for (const k of Object.keys(j).sort().reverse()) if (j[k].snow?.[0] != null || j[k].snow24h?.[0] != null) { best = { key: k, ...j[k] }; break; }
+      if (best) break;
+    }
+    if (!best) throw new SourceError(`amedas: no snow reading for station ${id} in the last 6 hours`, 'warning');
+    const k = best.key;
+    data.amedas[r.id] = { at: Date.parse(`${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}T${k.slice(8, 10)}:${k.slice(10, 12)}:00+09:00`),
+      depth: best.snow?.[0] ?? null, d24: best.snow24h?.[0] ?? null, d12: best.snow12h?.[0] ?? null, temp: best.temp?.[0] ?? null };
+  }).map(p => p.catch(err => report('amedas', err.message, err.level))));
+}
+
+// JMA warnings (the r8 feed that replaced warning/data/warning/ in 2026; the old one stopped updating in May 2026).
+// Each office's file holds several reports by element (wind, snow, thunder…); a municipality's kinds with status
+// 発表 (issued) or 継続 (continuing) are in effect.
+async function loadWarnings() {
+  const offices = [...new Set(RESORTS.map(r => r.jma.office))];
+  const files = await Promise.all(offices.map(o => fetchJson(`https://www.jma.go.jp/bosai/warning/data/r8/${o}.json`, 'jma-warnings')));
+  const byArea = {};
+  for (const reports of files) for (const rep of reports) for (const it of rep.warning?.class20Items || []) {
+    for (const k of it.kinds || []) if (k.code && (k.status === '発表' || k.status === '継続')) (byArea[it.areaCode] ??= new Set()).add(k.code);
+  }
+  for (const r of RESORTS) data.warn[r.id] = [...new Set(r.jma.areas.flatMap(a => [...(byArea[a] || [])]))].filter(c => WARN[c]);
+}
+
+// yukiyama: each area's latest snow report (depth at the top and base, new snow, weather) and lift status.
+async function loadYuki() {
+  const Y = 'https://web-api.yukiyama.biz/web-api';
+  const l = lang() === 'zh' ? 'ja' : 'en';  // Chinese readers get the Japanese (kanji) lift names
+  await Promise.all(RESORTS.flatMap(r => r.areas).map(async a => {
+    const [wx, lifts] = await Promise.all([
+      fetchJson(`${Y}/latest-weather/backward?lang=${l}&skiareaId=${a.id}`, 'yukiyama'),
+      a.noLifts ? null : fetchJson(`${Y}/latest-facility/backward?facilityType=lift&lang=${l}&skiareaId=${a.id}`, 'yukiyama'),
+    ]);
+    data.yuki[a.id] = { wx: wx.results || [], lifts: lifts?.results || null };
+  }).map(p => p.catch(err => report('yukiyama', err.message, err.level))));
+}
+
+async function loadRoad() { data.road = await fetchJson(`${API}/v1/road`, 'japow-api-road'); if (data.road.errors?.length) report('japow-api-road', data.road.errors.join('; '), 'warning'); }
+async function loadRoutes() { data.routes = (await fetchJson('routes.json', 'routes')).routes; }
+
+// ---------- forecast helpers ----------
+// Hour indexes in (from, to], as JST "YYYY-MM-DDTHH:00" strings.
+function hours(w, from, to) { const out = []; w.time.forEach((tm, i) => { if (tm > from && tm <= to) out.push(i); }); return out; }
+const sum = (arr, idx) => idx.reduce((s, i) => s + (arr?.[i] ?? 0), 0);
+const max = (arr, idx) => idx.reduce((m, i) => arr?.[i] != null && arr[i] > m ? arr[i] : m, -Infinity);
+const min = (arr, idx) => idx.reduce((m, i) => arr?.[i] != null && arr[i] < m ? arr[i] : m, Infinity);
+// Fresh snow for a ski day: 4pm the day before to 4pm, split into overnight (to 9am) and during the day.
+function freshSnow(w, day) {
+  const prev = addDays(day, -1);
+  const night = hours(w, `${prev}T16:00`, `${day}T09:00`), dayH = hours(w, `${day}T09:00`, `${day}T16:00`);
+  if (!night.length && !dayH.length) return null;
+  return { night: sum(w.snow, night), day: sum(w.snow, dayH), alt: sum(w.snowAlt, [...night, ...dayH]) };
+}
+function liftHoursIdx(w, day) { return hours(w, `${day}T${String(LIFT_HOURS[0] - 1).padStart(2, '0')}:00`, `${day}T${LIFT_HOURS[1]}:00`); }
+const gustClass = kmh => kmh >= 70 ? 'bad' : kmh >= 50 ? 'hot' : '';
+// WMO weather codes → an icon and words.
+function wxWord(code) {
+  if (code == null) return ['', ''];
+  if (code === 0) return ['☀️', t('Clear')];
+  if (code <= 2) return ['⛅', t('Partly cloudy')];
+  if (code === 3) return ['☁️', t('Cloudy')];
+  if (code <= 48) return ['🌫️', t('Fog')];
+  if (code <= 57) return ['🌧️', t('Drizzle')];
+  if (code <= 67) return ['🌧️', t('Rain')];
+  if (code <= 77) return ['🌨️', t('Snow')];
+  if (code <= 82) return ['🌧️', t('Rain showers')];
+  if (code <= 86) return ['🌨️', t('Snow showers')];
+  return ['⛈️', t('Thunderstorm')];
+}
+// The day's typical weather: the most common code during lift hours, snow winning ties.
+function dayCode(w, idx) {
+  const n = {};
+  for (const i of idx) if (w.code[i] != null) n[w.code[i]] = (n[w.code[i]] || 0) + 1 + (w.code[i] >= 71 && w.code[i] <= 86 ? .5 : 0);
+  const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+  return best ? +best[0] : null;
+}
+
+// ---------- rendering: day picker ----------
+function renderDays() {
+  const t0 = today();
+  if (!state.day || state.day < t0 || state.day > addDays(t0, 9)) state.day = t0;
+  $('days').innerHTML = Array.from({ length: 10 }, (_, i) => {
+    const d = addDays(t0, i);
+    const label = i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : dayLabel(d);
+    return `<button type="button" data-day="${d}" aria-pressed="${d === state.day}"><span class="dn">${esc(label)}</span><span class="ds">${esc(dateLabel(d))}</span></button>`;
+  }).join('');
+}
+$('days').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (!b) return; state.day = b.dataset.day; saveUrl(); renderDays(); renderCards(); renderGrid(); });
+
+// ---------- rendering: resort cards ----------
+function liftState(s) {
+  return { OPERATING: 'open', OPERATION_SLOWED: 'slow', STANDBY: 'hold', OPERATION_TEMPORARILY_SUSPENDED: 'hold' }[s] || 'closed';
+}
+const LIFT_WORDS = () => ({ open: t('Running'), slow: t('Running slowed (wind)'), hold: t('On hold'), closed: t('Closed') });
+function liftLabel(s) {
+  return { OPERATING: t('Running'), OPERATION_SLOWED: t('Running slowed (wind)'), STANDBY: t('Standby'), OPERATION_TEMPORARILY_SUSPENDED: t('Temporarily suspended'), SUSPENDED: t('Closed') }[s] || s;
+}
+function areaHtml(r, a) {
+  const y = data.yuki[a.id];
+  if (!y) return `<div class="area"><b>${pname(a)}</b> <span class="note">${esc(t('Resort report not loaded'))}</span></div>`;
+  const wx = y.wx.map(w => {
+    const where = /top|peak|頂|summit/i.test(w.name || '') ? t('Top') : /base|麓|bottom/i.test(w.name || '') ? t('Base') : '';
+    const bits = [];
+    if (w.snow_accumulation != null) bits.push(`${t('snow depth')} ${fmtLen(w.snow_accumulation)}`);
+    if (w.snow_accumulation_difference) bits.push(`${t('new')} ${fmtLen(w.snow_accumulation_difference)}`);
+    if (w.temperature != null) bits.push(`${fmtT(w.temperature)}${US() ? 'F' : 'C'}`);
+    if (w.weather) bits.push(esc(w.weather));
+    if (w.wind_speed) bits.push(`${t('wind')} ${esc(w.wind_speed.normalize('NFKC'))} m/s`);
+    return `<div class="row">${where ? `<b>${esc(where)}:</b> ` : ''}${bits.join(' · ')}</div>`;
+  }).join('');
+  const updated = Math.max(0, ...y.wx.map(w => Date.parse(w.updateDate) || 0));
+  const course = y.wx.find(w => w.cource_state)?.cource_state;
+  let lifts = '';
+  if (y.lifts) {
+    const ls = y.lifts.filter(l => !/休止/.test(l.name));
+    const open = ls.filter(l => ['open', 'slow'].includes(liftState(l.status))).length;
+    const odd = ls.filter(l => ['slow', 'hold'].includes(liftState(l.status)));
+    const liftUpd = Math.max(0, ...ls.map(l => Date.parse(l.updateDate) || 0));
+    lifts = `<details${odd.length ? ' open' : ''}><summary><b>${esc(t('Lifts {open}/{total} running', { open, total: ls.length }))}</b>${odd.length ? ` · <span style="color:var(--warn)">${esc(t('{n} slowed or on hold', { n: odd.length }))}</span>` : ''} <span class="note">${esc(ago(liftUpd))}</span></summary>
+      <ul class="lifts">${ls.map(l => `<li title="${esc(liftLabel(l.status))}"><span class="st ${liftState(l.status)}"></span>${esc(l.name)}${l.start_time ? ` <span class="note">${esc(l.start_time)}–${esc(l.end_time)}</span>` : ''}</li>`).join('')}</ul></details>`;
+  } else if (a.noLifts) {
+    lifts = `<div class="row note">${esc(t('Lift status: see the resort’s page (not in the data yet).'))}</div>`;
+  }
+  return `<div class="area"><b>${pname(a)}</b>${course ? ` · ${esc(course)}` : ''} <span class="note">${esc(t('report {ago}', { ago: ago(updated) }))}</span>${wx}${lifts}</div>`;
+}
+function renderCards() {
+  const day = state.day;
+  $('cards').innerHTML = RESORTS.map(r => {
+    const s = data.wx?.[`${r.id}.summit`], b = data.wx?.[`${r.id}.base`];
+    let tiles = '';
+    if (s && b) {
+      const fresh = freshSnow(s, day), lh = liftHoursIdx(s, day), lhb = liftHoursIdx(b, day);
+      const g = max(s.gust, lh), code = dayCode(s, lh), [icon, words] = wxWord(code);
+      const rain = sum(b.rain, lhb);
+      tiles = `<div class="tiles">
+        <div class="tile${fresh && fresh.night + fresh.day >= 15 ? ' hot' : ''}"><div class="k">${esc(t('Fresh snow (summit)'))}</div><div class="v">${fresh ? fmtLen(fresh.night + fresh.day) : '–'}</div>
+          <div class="s">${fresh ? esc(t('{a} overnight · {b} day', { a: fmtLen(fresh.night), b: fmtLen(fresh.day) })) : ''}</div>
+          <div class="s" title="${esc(t('Open-Meteo best_match (ECMWF and others) for comparison'))}">${fresh ? esc(t('other models: {a}', { a: fmtLen(fresh.alt) })) : ''}</div></div>
+        <div class="tile ${g > -Infinity ? gustClass(g) : ''}"><div class="k">${esc(t('Summit gust, lift hours'))}</div><div class="v">${g > -Infinity ? fmtW(g) : '–'}</div>
+          <div class="s">${g >= 70 ? esc(t('High wind-hold risk')) : g >= 50 ? esc(t('Some lifts may hold')) : g > -Infinity ? esc(t('Low wind-hold risk')) : ''}</div></div>
+        <div class="tile"><div class="k">${esc(t('Weather'))}</div><div class="v" title="${esc(words)}">${icon || '–'}</div>
+          <div class="s">${esc(t('Summit {hi}/{lo} · Base {bhi}/{blo}', { hi: fmtT(max(s.temp, lh)), lo: fmtT(min(s.temp, lh)), bhi: fmtT(max(b.temp, lhb)), blo: fmtT(min(b.temp, lhb)) }))}</div>
+          ${rain >= 1 ? `<div class="s" style="color:var(--bad)">${esc(t('Rain at the base: {mm} mm', { mm: rain.toFixed(0) }))}</div>` : ''}</div>
+      </div>`;
+    } else tiles = `<p class="note">${esc(data.errors.wx ? t('Forecast not available') : t('Loading forecast…'))}</p>`;
+    const am = data.amedas[r.id];
+    const amHtml = am ? `<div class="row"><b>${esc(t('Measured in {town}', { town: pplain(r.amedas) }))}</b> <span class="ja">${esc(r.amedas.ja)}</span>: ${esc(t('{d} on the ground', { d: fmtLen(am.depth) }))}${am.d24 != null ? ` · ${esc(t('{n} new in 24h', { n: fmtLen(am.d24) }))}` : ''}${am.temp != null ? ` · ${fmtT(am.temp)}` : ''} <span class="note">${esc(t('JMA AMeDAS, {ago}', { ago: ago(am.at) }))}</span></div>` : '';
+    const w = data.warn[r.id];
+    const warnHtml = w?.length ? `<div class="row warnings">${w.map(c => `<span class="wchip${WARN[c][2] ? ' w' : ''}">${esc(lang() === 'zh' ? WARN[c][1] : WARN[c][0])}</span>`).join('')}</div>` : w ? `<div class="row note">${esc(t('No JMA warnings or advisories in effect now.'))}</div>` : '';
+    const passes = r.passes.length ? r.passes.map(p => `<span class="pass">${esc(p)}</span>`).join('') : '';
+    return `<section class="card"><h3>${pname(r)} ${passes}</h3>
+      ${tiles}${warnHtml}${amHtml}
+      ${r.areas.map(a => areaHtml(r, a)).join('')}
+      <div class="links">${r.links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t(l))}</a>`).join('')}</div>
+    </section>`;
+  }).join('');
+}
+
+// ---------- rendering: 10-day grid ----------
+function renderGrid() {
+  if (!data.wx) { $('grid').innerHTML = `<tr><td>${esc(t('Loading forecast…'))}</td></tr>`; return; }
+  const days = Array.from({ length: 10 }, (_, i) => addDays(today(), i));
+  const head = `<tr><th></th>${days.map(d => `<th class="${d === state.day ? 'pick' : ''}">${esc(dayLabel(d))}<br><span class="note">${esc(dateLabel(d))}</span></th>`).join('')}</tr>`;
+  const rows = RESORTS.map(r => {
+    const s = data.wx[`${r.id}.summit`];
+    const snow = `<tr><td><b>${esc(pplain(r))}</b> <span class="note">${esc(t('snow'))}</span></td>${days.map(d => {
+      const f = freshSnow(s, d), v = f ? f.night + f.day : null;
+      return `<td class="${d === state.day ? 'pick' : ''}">${v == null ? '–' : fmtLen(v, { unit: false })}<span class="bar" style="width:${v ? Math.min(100, v * 3) : 0}%"></span></td>`;
+    }).join('')}</tr>`;
+    const gust = `<tr><td><span class="note">${esc(t('summit gust'))}</span></td>${days.map(d => {
+      const g = max(s.gust, liftHoursIdx(s, d));
+      return `<td class="gust ${g > -Infinity ? gustClass(g) : ''} ${d === state.day ? 'pick' : ''}">${g > -Infinity ? fmtW(g).replace(/ .*/, '') : '–'}</td>`;
+    }).join('')}</tr>`;
+    return snow + gust;
+  }).join('');
+  $('grid').innerHTML = head + rows + `<tr><td class="note" colspan="11">${esc(US() ? t('Snow in inches, gusts in mph.') : t('Snow in cm, gusts in km/h.'))}</td></tr>`;
+}
+
+// ---------- roads: matching things to the route ----------
+// Distance in meters from a point to the route line, and how far along it (km) the closest point is.
+function along(line, lat, lon) {
+  const k = Math.cos(lat * Math.PI / 180) * 111320, m = 110540;
+  let best = Infinity, at = 0, acc = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [y1, x1] = line[i], [y2, x2] = line[i + 1];
+    const ax = (x1 - lon) * k, ay = (y1 - lat) * m, bx = (x2 - lon) * k, by = (y2 - lat) * m;
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, seg = Math.sqrt(l2);
+    const u = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+    const d = Math.hypot(ax + u * dx, ay + u * dy);
+    if (d < best) { best = d; at = acc + u * seg; }
+    acc += seg;
+  }
+  return { d: best, km: at / 1000 };
+}
+function onRoute(route) {
+  const road = data.road || {};
+  const cams = (road.cameras || []).map(c => ({ ...c, ...along(route.line, c.lat, c.lon) })).filter(c => c.d < 500).sort((a, b) => a.km - b.km);
+  const wx = (road.weather || []).map(s => ({ ...s, ...along(route.line, s.lat, s.lon) })).filter(s => s.d < 500).sort((a, b) => a.km - b.km);
+  const closures = (road.closures || []).map(c => {
+    // A closure counts when its icon or a stretch of its line is on the route: a crossing road's closure touches the
+    // route at one point only, so at least two of its points must be within 150 m.
+    const pts = c.line.flat();
+    const near = pts.filter(([la, lo]) => along(route.line, la, lo).d < 150).length;
+    const icon = along(route.line, c.lat, c.lon);
+    return { ...c, ...icon, hit: near >= 2 || (icon.d < 200 && pts.length < 2) };
+  }).filter(c => c.hit).sort((a, b) => a.km - b.km);
+  const passes = PASSES.map(p => ({ ...p, ...along(route.line, p.lat, p.lon) })).filter(p => p.d < 2000).sort((a, b) => a.km - b.km);
+  return { cams, wx, closures, passes };
+}
+
+// ---------- rendering: roads ----------
+const KIND = () => ({ closed: t('Closed'), winter: t('Closed for winter'), chains: t('Chains required'), lane: t('Lane closed'), alternating: t('One lane, alternating'), moving: t('Moving work zone'), other: t('Restriction') });
+function renderFrom() {
+  $('fromPick').innerHTML = STARTS.map(s => `<button type="button" data-from="${s.id}" aria-pressed="${s.id === state.from}">${esc(t('From {place}', { place: pplain(s) }))}</button>`).join('');
+}
+function routesFrom(from) { return (data.routes || []).filter(r => r.from === from); }
+function renderRoutePick() {
+  const rs = routesFrom(state.from);
+  if (!rs.some(r => r.id === state.route)) state.route = rs[0]?.id ?? null;
+  $('routePick').innerHTML = rs.map(r => `<button type="button" data-route="${r.id}" aria-pressed="${r.id === state.route}">${esc(t('To {place}', { place: pplain(PLACES[r.to]) }))} <span class="note" style="color:inherit;opacity:.8">${esc(t('via {way}', { way: t(r.way) }))}</span></button>`).join('');
+}
+$('fromPick').addEventListener('click', e => { const b = e.target.closest('[data-from]'); if (!b) return; state.from = b.dataset.from; state.route = null; savePrefs(); renderRoads(); });
+$('routePick').addEventListener('click', e => { const b = e.target.closest('[data-route]'); if (!b) return; state.route = b.dataset.route; savePrefs(); saveUrl(); renderRoads(); });
+
+function closureHtml(c) {
+  const d = c.detail?.[lang() === 'zh' ? 'zh' : 'en'] || c.detail?.ja;
+  const ja = c.detail?.ja;
+  const kind = `<span class="kind ${c.kind}">${esc(KIND()[c.kind])}</span>`;
+  if (!d) return `<li>${kind} ${esc(t('at {km} along the route', { km: fmtKm(c.km) }))} <span class="note">${esc(t('since {when}', { when: timeLabel(c.start) }))}</span></li>`;
+  const road = lang() === 'en' && ja?.road && ja.road !== d.road ? `${esc(d.road)} <span class="ja">${esc(ja.road)}</span>` : esc(d.road);
+  return `<li>${kind} <b>${road}</b><br>${esc(d.from || '')}${d.to ? ` → ${esc(d.to)}` : ''}${d.length ? ` (${esc(d.length)})` : ''}
+    ${lang() === 'en' && ja?.from ? `<br><span class="ja">${esc(ja.from)}${ja.to ? ` → ${esc(ja.to)}` : ''}</span>` : ''}
+    <br><span class="note">${esc([d.reason, d.start && t('since {when}', { when: d.start }), d.end && t('until {when}', { when: d.end })].filter(Boolean).join(' · '))}</span>
+    ${d.detour ? `<br><span class="note">${esc(t('Detour: {d}', { d: d.detour }))}</span>` : ''}${d.remarks ? `<br><span class="note">${esc(d.remarks)}</span>` : ''}</li>`;
+}
+function renderRoads() {
+  renderFrom(); renderRoutePick();
+  const route = (data.routes || []).find(r => r.id === state.route);
+  if (!route) { $('routeInfo').innerHTML = `<p class="note">${esc(data.routes ? t('No routes from here yet.') : t('Loading routes…'))}</p>`; return; }
+  const from = STARTS.find(s => s.id === route.from) || PLACES[route.from], to = PLACES[route.to];
+  const m = onRoute(route);
+  const roadOk = !!data.road, roadErr = data.errors.road;
+  const passHtml = data.wx && m.passes.length ? `<h3>${esc(t('Weather at the passes'))}</h3><ul class="list">${m.passes.map(p => {
+    const w = data.wx[`pass.${p.id}`];
+    const now = new Date(), nowKey = `${ymd(now)}T${new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(now)}:00`;
+    const i0 = w.time.indexOf(nowKey), next = i0 < 0 ? [] : Array.from({ length: 6 }, (_, k) => i0 + k + 1).filter(i => i < w.time.length);
+    const snow6 = sum(w.snow, next), g6 = max(w.gust, next);
+    return `<li><b>${pname(p)}</b> <span class="note">${p.elev} m</span>: ${fmtT(w.temp[i0])}${US() ? 'F' : 'C'} ${esc(t('now'))}${snow6 >= .5 ? ` · ${esc(t('{n} snow in the next 6h', { n: fmtLen(snow6) }))}` : ''}${g6 > -Infinity ? ` · ${esc(t('gusts to {g}', { g: fmtW(g6) }))}` : ''}</li>`;
+  }).join('')}</ul>` : '';
+  const stations = m.wx.length ? `<h3>${esc(t('Road weather stations'))}</h3><ul class="list">${m.wx.map(s => {
+    const bits = [];
+    if (s.temp != null) bits.push(`${t('air')} ${fmtT(s.temp)}`);
+    if (s.roadTemp != null) bits.push(`${t('road surface')} ${fmtT(s.roadTemp)}${s.roadTemp > -1 && s.roadTemp < 1.5 ? ` <b style="color:var(--bad)">${esc(t('icy?'))}</b>` : ''}`);
+    if (s.snowDepth != null) bits.push(`${t('snow depth')} ${fmtLen(s.snowDepth)}`);
+    if (s.wind != null) bits.push(`${t('wind')} ${fmtW(ms2kmh(s.wind))}`);
+    if (s.visibility != null) bits.push(`${t('visibility')} ${s.visibility} m`);
+    const sf = lang() === 'zh' ? s.surface?.ja : s.surface?.en;
+    if (sf) bits.push(esc(sf));
+    return `<li><b>${esc(s.name.ja)}</b> <span class="note">${esc(s.road?.[lang() === 'en' ? 'en' : 'ja'] || '')} · ${fmtKm(s.km)}</span><br>${bits.join(' · ')} <span class="note">${esc(ago(s.t))}</span></li>`;
+  }).join('')}</ul>` : '';
+  const gmaps = `https://www.google.com/maps/dir/?api=1&origin=${from.lat ?? ''},${from.lon ?? ''}&destination=${route.line.at(-1).join(',')}&travelmode=driving`;
+  $('routeInfo').innerHTML = `
+    <div class="card">
+      <h3>${pname(from, { kanji: false })} → ${pname(to)}</h3>
+      <div class="row">${esc(t('via {way}', { way: t(route.way) }))} · ${fmtKm(route.km)} · <a href="${esc(gmaps)}" target="_blank" rel="noopener">${esc(t('Directions and traffic in Google Maps'))}</a></div>
+      <h3>${esc(t('Closures and restrictions on this route'))}</h3>
+      ${!roadOk ? `<p class="note">${esc(roadErr ? t('Road data not available: {e}', { e: roadErr }) : t('Loading road data…'))}</p>`
+        : m.closures.length ? `<ul class="list">${m.closures.map(closureHtml).join('')}</ul>` : `<p>${esc(t('None reported by MLIT on this route.'))} <span class="note">${esc(t('As of {when}.', { when: timeLabel(data.road.asOf) }))}</span></p>`}
+      <p class="note">${esc(t('National routes and Hokkaido roads from MLIT’s road information system; expressway (NEXCO) closures aren’t included yet.'))} <a href="https://www.road-info-prvs.mlit.go.jp/roadinfo/pc/" target="_blank" rel="noopener">MLIT</a> · <a href="https://www.driveplaza.com/traffic/" target="_blank" rel="noopener">${esc(t('NEXCO expressways'))}</a> · <a href="https://www.jartic.or.jp/" target="_blank" rel="noopener">JARTIC</a></p>
+      ${passHtml}${stations}
+    </div>`;
+  renderCams(m.cams);
+  renderMap(route, m);
+}
+
+// ---------- cameras ----------
+let camList = [];
+function renderCams(cams) {
+  camList = cams;
+  $('cams').innerHTML = cams.length ? cams.map((c, i) => {
+    const f = c.frames[0];
+    return `<button type="button" class="cam" data-cam="${i}">${f ? `<img loading="lazy" src="${esc(f.thumb)}" alt="${esc(c.name.ja)}">` : ''}
+      <div class="cap"><span class="num">${i + 1}</span><b>${esc(c.name.ja)}</b><br><span class="note">${esc(lang() === 'en' ? c.name.en || '' : '')}${lang() === 'en' && c.name.en ? ' · ' : ''}${esc(c.road?.[lang() === 'en' ? 'en' : 'ja'] || '')} · ${fmtKm(c.km)} · ${esc(f ? ago(f.t) : t('no image'))}</span></div></button>`;
+  }).join('') : `<p class="note">${esc(data.road ? t('No MLIT cameras on this route.') : t('Loading road data…'))}</p>`;
+}
+function openCam(i) {
+  const c = camList[i];
+  if (!c) return;
+  $('camDlgTitle').textContent = `${i + 1}. ${c.name.ja}${lang() === 'en' && c.name.en ? ` · ${c.name.en}` : ''}`;
+  const show = k => { $('camImg').src = c.frames[k].full; $('camImg').alt = c.name.ja; for (const b of $('camFrames').children) b.setAttribute('aria-pressed', b.dataset.f == k); };
+  $('camFrames').innerHTML = c.frames.map((f, k) => `<button type="button" data-f="${k}">${esc(timeLabel(f.t))}</button>`).join('');
+  $('camFrames').onclick = e => { const b = e.target.closest('[data-f]'); if (b) show(+b.dataset.f); };
+  if (c.frames.length) show(0);
+  $('camDlg').showModal();
+}
+$('cams').addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (b) openCam(+b.dataset.cam); });
+$('camClose').addEventListener('click', () => $('camDlg').close());
+$('camDlg').addEventListener('click', e => { if (e.target === $('camDlg')) $('camDlg').close(); });
+
+// ---------- map ----------
+let map, layers;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function renderMap(route, m) {
+  if (!window.L) return;
+  if (!map) {
+    map = L.map('map', { scrollWheelZoom: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    layers = L.layerGroup().addTo(map);
+  }
+  layers.clearLayers();
+  for (const r of data.routes) if (r.id !== route.id) L.polyline(r.line, { color: css('--other'), weight: 3, opacity: .6 }).bindTooltip(`${pplain(STARTS.find(s => s.id === r.from) || PLACES[r.from])} → ${pplain(PLACES[r.to])}`, { sticky: true }).addTo(layers);
+  const sel = L.polyline(route.line, { color: css('--route'), weight: 6, opacity: .9 }).addTo(layers);
+  for (const c of data.road?.closures || []) {
+    const color = css(c.kind === 'winter' ? '--winter' : c.kind === 'closed' ? '--closed' : '--chains');
+    const d = c.detail?.[lang() === 'zh' ? 'zh' : 'en'];
+    const tip = `${KIND()[c.kind]}${d?.road ? `: ${d.road}` : ''}`;
+    for (const seg of c.line) if (seg.length > 1) L.polyline(seg, { color, weight: 5, opacity: .9 }).bindTooltip(tip, { sticky: true }).addTo(layers);
+    L.circleMarker([c.lat, c.lon], { radius: 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).bindTooltip(tip).addTo(layers);
+  }
+  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="rpin">${esc(pplain(r))}</span>`, iconSize: null }) }).addTo(layers);
+  m.cams.forEach((c, i) => {
+    L.marker([c.lat, c.lon], { icon: L.divIcon({ className: '', html: `<div class="ipin" title="${esc(c.name.ja)}"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] }) })
+      .bindTooltip(`${i + 1}. ${esc(c.name.ja)}`).on('click', () => openCam(i)).addTo(layers);
+  });
+  map.fitBounds(sel.getBounds(), { padding: [20, 20] });
+}
+
+// ---------- loading ----------
+async function load() {
+  $('status').textContent = t('Loading…');
+  const jobs = {
+    wx: loadWeather().then(() => { delete data.errors.wx; renderCards(); renderGrid(); renderRoads(); }),
+    amedas: loadAmedas().then(renderCards),
+    warn: loadWarnings().then(renderCards),
+    yuki: loadYuki().then(renderCards),
+    routes: loadRoutes().then(renderRoads),
+    road: loadRoad().then(() => { delete data.errors.road; renderRoads(); }),
+  };
+  // Each job reports under its own source's kind (as fetchJson names it), not one guessed from the error text: an
+  // unexpected error (a TypeError in the code, say) still lands in that source's Sentry issue.
+  const KINDS = { wx: 'open-meteo', amedas: 'amedas', warn: 'jma-warnings', yuki: 'yukiyama', routes: 'routes', road: 'japow-api-road' };
+  const res = await Promise.allSettled(Object.entries(jobs).map(([k, p]) => p.catch(err => { data.errors[k] = err.message; report(KINDS[k], err.message, err.level); throw err; })));
+  renderCards(); renderGrid(); renderRoads();
+  const bad = res.filter(r => r.status === 'rejected').length;
+  $('status').textContent = bad ? t('Updated {when}; some sources didn’t load.', { when: timeLabel(Date.now()) }) : t('Updated {when}', { when: timeLabel(Date.now()) });
+}
+
+// ---------- controls ----------
+$('langPick').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; state.lang = b.dataset.lang; savePrefs(); applyStatic(); renderAll(); loadYuki().then(renderCards); });
+$('unitPick').addEventListener('click', e => { const b = e.target.closest('[data-units]'); if (!b) return; state.units = b.dataset.units; savePrefs(); applyStatic(); renderAll(); });
+function renderAll() { renderDays(); renderCards(); renderGrid(); renderRoads(); }
+
+// Feedback: a Tally form in a dialog. Tally's embed.js loads on first open only. The form gets site=japow (a hidden
+// field, shared with epic's form) and the day and route.
+const FEEDBACK_FORM = 'https://tally.so/embed/RWL4L4?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1';
+let tallyScript;
+$('fbOpen').addEventListener('click', () => {
+  $('fbDlg').showModal();
+  const frame = $('fbFrame');
+  if (frame.src || frame.dataset.tallySrc) return;
+  const src = `${FEEDBACK_FORM}&site=japow&day=${encodeURIComponent(state.day || '')}&route=${encodeURIComponent(state.route || '')}`;
+  frame.dataset.tallySrc = src;
+  if (window.Tally) return window.Tally.loadEmbeds();
+  tallyScript ??= Object.assign(document.createElement('script'), {
+    src: 'https://tally.so/widgets/embed.js', async: true,
+    onload: () => window.Tally?.loadEmbeds(),
+    onerror: () => { if (!frame.src) frame.src = src; },
+  });
+  document.head.append(tallyScript);
+});
+$('fbClose').addEventListener('click', () => $('fbDlg').close());
+$('fbDlg').addEventListener('click', e => { if (e.target === $('fbDlg')) $('fbDlg').close(); });
+
+applyStatic();
+renderAll();
+load();
+// Refresh every 10 minutes while the page is open (lift holds and closures change through the day).
+setInterval(() => { if (document.visibilityState === 'visible') load(); }, 10 * 60e3);
+</script>
+</body>
+</html>
