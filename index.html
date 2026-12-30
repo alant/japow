@@ -402,8 +402,12 @@ async function loadWeather() {
 // Files are 3-hour blocks (`point/<id>/<yyyymmdd>_<hh>.json`); the latest hourly reading is in the current block or
 // the one before.
 async function loadAmedas() {
-  const latest = (await fetch('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt', { cache: 'no-store' }).then(r => r.text())).trim();
-  const at = new Date(latest);
+  const LATEST = 'https://www.jma.go.jp/bosai/amedas/data/latest_time.txt';
+  const r = await fetch(LATEST, { cache: 'no-store', signal: AbortSignal.timeout(30000) })
+    .catch(err => { throw new SourceError(`amedas: network error (${err.message}) for ${LATEST}`, 'warning'); });
+  if (!r.ok) throw new SourceError(`amedas: HTTP ${r.status} from ${LATEST}`, 'error');
+  const at = new Date((await r.text()).trim());
+  if (Number.isNaN(at.getTime())) throw new SourceError(`amedas: ${LATEST} is not a time`, 'error');
   const block = d => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(d);
     const g = k => s.find(x => x.type === k).value; return `${g('year')}${g('month')}${g('day')}_${String(Math.floor(+g('hour') / 3) * 3).padStart(2, '0')}`; };
   await Promise.all(RESORTS.map(async r => {
@@ -749,7 +753,10 @@ async function load() {
     routes: loadRoutes().then(renderRoads),
     road: loadRoad().then(() => { delete data.errors.road; renderRoads(); }),
   };
-  const res = await Promise.allSettled(Object.entries(jobs).map(([k, p]) => p.catch(err => { data.errors[k] = err.message; report(err.message.split(':')[0] || k, err.message, err.level); throw err; })));
+  // Each job reports under its own source's kind (as fetchJson names it), not one guessed from the error text: an
+  // unexpected error (a TypeError in the code, say) still lands in that source's Sentry issue.
+  const KINDS = { wx: 'open-meteo', amedas: 'amedas', warn: 'jma-warnings', yuki: 'yukiyama', routes: 'routes', road: 'japow-api-road' };
+  const res = await Promise.allSettled(Object.entries(jobs).map(([k, p]) => p.catch(err => { data.errors[k] = err.message; report(KINDS[k], err.message, err.level); throw err; })));
   renderCards(); renderGrid(); renderRoads();
   const bad = res.filter(r => r.status === 'rejected').length;
   $('status').textContent = bad ? t('Updated {when}; some sources didn’t load.', { when: timeLabel(Date.now()) }) : t('Updated {when}', { when: timeLabel(Date.now()) });
