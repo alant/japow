@@ -1298,7 +1298,12 @@ function renderSourceNote(bad) {
 }
 
 // ---------- controls ----------
-$('langPick').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; state.lang = b.dataset.lang; savePrefs(); applyStatic(); renderAll(); mapLabels(); renderTowns(); loadYuki().then(renderCards); });
+$('langPick').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; state.lang = b.dataset.lang; savePrefs(); applyStatic(); renderAll(); mapLabels(); renderTowns(); reloadYuki(); });
+// yukiyama again in the new language (lift names): like a load() round, a failure is recorded for the cards and the !
+// note (each failed area was already reported by loadYuki()), and the areas that did load still render.
+function reloadYuki() {
+  loadYuki().then(() => { delete data.errors.yuki; }, err => { data.errors.yuki = err.message; }).then(() => { renderCards(); renderStatus(); });
+}
 // Units in the Preferences menu: one choice per kind, plus "All metric" / "All US units".
 function renderUnitPick() { for (const b of document.querySelectorAll('#unitPick [data-unit]')) b.setAttribute('aria-pressed', state.units[b.dataset.kind] === b.dataset.unit); }
 $('unitPick').addEventListener('click', e => {
