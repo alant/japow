@@ -143,7 +143,8 @@
   .card .sub2 { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .row b { font-weight: 600; }
   .warnings { display: flex; flex-wrap: wrap; gap: 4px; }
-  .wchip { font-size: 12px; border-radius: 4px; padding: 1px 6px; background: var(--warnbg); color: var(--warn); white-space: nowrap; }
+  .wchip { font-size: 12px; text-decoration: none; border-radius: 4px; padding: 1px 6px; background: var(--warnbg); color: var(--warn); white-space: nowrap; }
+  .wchip:hover { text-decoration: underline; }
   .wchip.w { background: var(--badbg); color: var(--bad); font-weight: 600; }
   .area { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
   .area summary { cursor: pointer; }
@@ -304,6 +305,7 @@
     <p id="noteAmedas"><sup aria-hidden="true">§</sup><span data-t>Measured snow is from the Japan Meteorological Agency's AMeDAS station in the town below each resort (Kutchan for Niseko, Kimobetsu for Rusutsu, Akaigawa for Kiroro), not the resort's own report: snow on the ground at the station now and the new snow in the last 24 hours, hourly. The stations are in the valley, so they usually read lower than the resort's own depth up the mountain.</span></p>
     <p id="noteLifts"><sup aria-hidden="true">#</sup><span data-t>Lifts and the resort report are each resort's own, from yukiyama (Niseko's four areas, Kiroro, Rusutsu's snow numbers) and rusutsu.com (Rusutsu's lifts). The card shows how many lifts are running and names the ones slowed (usually wind) or on hold (standby or temporarily suspended; they may restart when the wind drops); every lift is on the resort's page (Details) and app. Lift hours on the card are the hours most of the area's lifts keep today; outside the earliest start and the latest stop, the lifts are closed. New snow in a report is what the resort measured since its last report.</span> <span id="noteLiftsHead" data-t hidden>Lifts that keep other hours today:</span></p>
     <ul id="noteLiftsList" hidden></ul>
+    <p id="noteWarn"><sup aria-hidden="true">◊</sup><span data-t>Weather warnings and advisories are the Japan Meteorological Agency's, for the town each resort is in, in effect now. An advisory (amber) means the weather may cause damage or trouble; a warning (red) means serious damage is expected. They're written for everyone in the town, not for skiers: roads, power lines and buildings as much as the mountain. Each one links to JMA's own explanation of it, in Japanese, under its Japanese name.</span></p>
     <p id="noteGrid"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, each cell is one resort on one day: the weather icon is the most common weather at the base during lift hours (9am–4pm); the snow is the summit's fresh snow for that ski day (4pm the day before to 4pm, as on the cards); the gust is the strongest at the summit during lift hours, colored amber above 50 km/h and red above 70; and −1° / −9°C is the base's high and low during lift hours. Rain shows when the base gets 1 mm or more. Tap a day to pick it.</span></p>
     <p id="noteRoads"><sup aria-hidden="true">†</sup><span data-t>Closures and restrictions are MLIT's (Japan's road ministry), for national routes and Hokkaido's roads, refreshed every 5 minutes; a closure counts for a route when part of it is on the route's roads. Expressways (NEXCO: Do-O, Sasson and Shiribeshi expressways) aren't included; check NEXCO before taking one. Distances are along the route's roads; for drive times with traffic, use the Google Maps link.</span></p>
     <p id="noteStations"><sup aria-hidden="true">°</sup><span data-t>Road weather stations are MLIT's sensors beside the road: air temperature, road surface temperature (a surface near 0°C is when roads ice up most), snow depth beside the road and wind. Weather at the passes is the forecast (Open-Meteo) at each pass's height for the next 6 hours.</span></p>
@@ -423,14 +425,36 @@ const OTHER_RESORTS = [
   { name: 'Kamui Ski Links', ja: 'カムイスキーリンクス', zh: '神居滑雪场', lat: 43.7009, lon: 142.1993, color: '#e02010', pass: 'Indy' },
   { name: 'Asahidake', ja: '旭岳', zh: '旭岳', lat: 43.6574, lon: 142.8118, color: '#003000' },
 ];
-// JMA warning and advisory codes (the r8 feed, from 2026): code → [English, Chinese, is a warning (警報) not an advisory].
+// JMA warning and advisory codes (the r8 feed, from 2026): code → [English, Chinese, is a warning (警報) not an advisory,
+// Japanese, as JMA's explanation page (WARN_KINDS) names it].
 const WARN = {
-  '02': ['Snowstorm warning', '暴风雪警报', 1], '05': ['Storm warning', '暴风警报', 1], '06': ['Heavy snow warning', '大雪警报', 1],
-  '32': ['Snowstorm emergency warning', '暴风雪特别警报', 1], '35': ['Storm emergency warning', '暴风特别警报', 1], '36': ['Heavy snow emergency warning', '大雪特别警报', 1],
-  '12': ['Heavy snow advisory', '大雪注意报', 0], '13': ['Gale and snow advisory', '风雪注意报', 0], '14': ['Thunderstorm advisory', '雷电注意报', 0],
-  '15': ['Gale advisory', '强风注意报', 0], '20': ['Dense fog advisory', '浓雾注意报', 0], '22': ['Avalanche advisory', '雪崩注意报', 0],
-  '23': ['Low temperature advisory', '低温注意报', 0], '25': ['Ice accretion advisory', '结冰注意报', 0], '26': ['Snow accretion advisory', '积雪附着注意报', 0],
+  '02': ['Snowstorm warning', '暴风雪警报', 1, '暴風雪警報'], '05': ['Storm warning', '暴风警报', 1, '暴風警報'], '06': ['Heavy snow warning', '大雪警报', 1, '大雪警報'],
+  '32': ['Snowstorm emergency warning', '暴风雪特别警报', 1, '暴風雪特別警報'], '35': ['Storm emergency warning', '暴风特别警报', 1, '暴風特別警報'], '36': ['Heavy snow emergency warning', '大雪特别警报', 1, '大雪特別警報'],
+  '12': ['Heavy snow advisory', '大雪注意报', 0, '大雪注意報'], '13': ['Gale and snow advisory', '风雪注意报', 0, '風雪注意報'], '14': ['Thunderstorm advisory', '雷电注意报', 0, '雷注意報'],
+  '15': ['Gale advisory', '强风注意报', 0, '強風注意報'], '20': ['Dense fog advisory', '浓雾注意报', 0, '濃霧注意報'], '22': ['Avalanche advisory', '雪崩注意报', 0, 'なだれ注意報'],
+  '23': ['Low temperature advisory', '低温注意报', 0, '低温注意報'], '25': ['Ice accretion advisory', '结冰注意报', 0, '着氷注意報'], '26': ['Snow accretion advisory', '积雪附着注意报', 0, '着雪注意報'],
 };
+// What each one is issued for, from JMA's explanation page (WARN_KINDS), shown when hovering over a card's chip.
+const WARN_MEANS = {
+  '02': "Violent wind with snow is expected to cause serious damage, including whiteouts from blowing snow.",
+  '05': "Violent wind is expected to cause serious damage.",
+  '06': "Snowfall or snow on the ground is expected to cause serious damage to buildings or traffic.",
+  '32': "Wind with snow as violent as a once-in-decades typhoon is expected.",
+  '35': "Wind as violent as a once-in-decades typhoon is expected.",
+  '36': "Once-in-decades snowfall is expected.",
+  '12': "Snowfall or snow on the ground may damage buildings or disrupt traffic.",
+  '13': "Strong wind with snow may cause damage, and blowing snow may cut visibility. It doesn't mean heavy snow as well.",
+  '14': "Lightning, with possible strong gusts and hail.",
+  '15': "Strong wind may cause damage.",
+  '20': "Thick fog may cut visibility enough to disrupt traffic.",
+  '22': "Snow sliding off slopes may hurt people or damage buildings.",
+  '23': "Cold may freeze and burst water pipes or damage crops.",
+  '25': "Water vapor or spray freezing onto power and phone lines may break them, and onto ships may capsize them.",
+  '26': "Snow sticking to power lines and pylons may break the lines or bring pylons down; it happens most near 0°C. Expect possible power cuts and fallen lines or trees on roads.",
+};
+// JMA's page explaining each kind of warning and advisory (Japanese only; it has no anchors, so a chip links to its
+// paragraph with a text fragment, "着雪注意報は…").
+const WARN_KINDS = 'https://www.jma.go.jp/jma/kishou/know/bosai/warning_kind.html';
 const LIFT_HOURS = [9, 16];  // summit gusts are judged over these hours
 // Those hours as words for labels ("9am–4pm", "9–16 点"), so a label says which hours rather than "lift hours", which
 // read like a list of the lifts' hours.
@@ -920,7 +944,7 @@ function weatherRow(r, s, b) {
       rain >= 1 && `<b style="color:var(--bad)">${esc(t('Rain at the base: {mm} mm', { mm: rain.toFixed(0) }))}</b>`]));
   } else out.push(`<span class="note">${esc(data.errors.wx ? t('Forecast not available') : t('Loading forecast…'))}</span>`);
   const w = data.warn[r.id];
-  if (w?.length) out.push(`<div class="warnings">${w.map(c => `<span class="wchip${WARN[c][2] ? ' w' : ''}">${esc(lang() === 'zh' ? WARN[c][1] : WARN[c][0])}</span>`).join('')}</div>`);
+  if (w?.length) out.push(`<div class="warnings">${w.map(c => `<a class="wchip${WARN[c][2] ? ' w' : ''}" href="${WARN_KINDS}#:~:text=${encodeURIComponent(WARN[c][3] + 'は')}" target="_blank" rel="noopener" title="${esc(t(WARN_MEANS[c]))}">${esc(lang() === 'zh' ? WARN[c][1] : WARN[c][0])} <span lang="ja">${WARN[c][3]}</span></a>`).join('')}${fn('◊', 'noteWarn')}</div>`);
   else if (w) out.push(`<div class="note">${esc(t('No JMA warnings or advisories in effect now.'))}</div>`);
   return row(t('Weather'), out.join(''));
 }
