@@ -2,7 +2,22 @@
 // Place names follow what Chinese-speaking skiers use (二世谷, 留寿都, 喜乐乐, 洞爷湖); Japanese road names (中山峠)
 // keep their kanji, since that's what the signs say.
 window.ZH = {
-  'Hokkaido Powder Conditions: Niseko, Rusutsu, Kiroro snow, wind and roads': '北海道粉雪状况：二世谷、留寿都、喜乐乐的降雪、风和路况',
+  // The page title and the <head> descriptions (zh/index.html gets them from here; see tools/zh-page.mjs). 新雪谷 is in
+  // the title and description because many mainland skiers search for Niseko by that name.
+  'Niseko, Rusutsu & Kiroro snow forecast, lifts and roads': '二世谷（新雪谷）、留寿都、喜乐乐降雪预报、缆车与路况',
+  'For skiers in Hokkaido choosing between Niseko, Rusutsu and Kiroro: JMA snow forecast, summit wind, lifts on hold, measured snow, weather warnings, and road closures and cameras from Sapporo, New Chitose Airport and Lake Toya on one page.':
+    '在北海道滑雪，二世谷（新雪谷）、留寿都、喜乐乐选哪个：日本气象厅降雪预报、山顶风力、暂停的缆车、实测积雪、气象警报，以及从札幌、新千岁机场、洞爷湖出发的道路封闭和摄像头，一页看全。',
+  'Niseko, Rusutsu and Kiroro: snow forecast, summit wind, lifts on hold, road closures and cameras in one place.':
+    '二世谷、留寿都、喜乐乐：降雪预报、山顶风力、暂停的缆车、道路封闭和摄像头，一页看全。',
+  'Hokkaido Powder Conditions: snow, wind, lifts and roads for Niseko, Rusutsu and Kiroro': '北海道粉雪状况：二世谷、留寿都、喜乐乐的降雪、风、缆车和路况',
+  // The Weather row's JMA line: "JMA:" then the chips or one of these.
+  'JMA:': '日本气象厅：',
+  'no warnings or advisories in effect now': '目前没有警报或注意报',
+  'none in effect now or expected today': '目前没有，今天也预计没有',
+  'none expected until {time}': '{time}前预计没有',
+  'none expected': '预计没有',
+  'warnings and advisories are issued only about a day ahead': '只提前约一天发布警报和注意报',
+  "timeline didn't load; only today's are shown": '时间序列未能加载，只显示今天的',
   'Close': '关闭',
   'just now': '刚刚',
   '{n} min ago': '{n} 分钟前',
@@ -20,7 +35,6 @@ window.ZH = {
   'Snowstorm': '暴风雪',
   'Thunderstorm': '雷暴',
   'Today': '今天',
-  'Tomorrow': '明天',
   'Closed': '关闭',
   'Resort report not loaded': '雪场报告未加载',
   'Top': '山顶',
@@ -50,7 +64,27 @@ window.ZH = {
   '{d} on the ground': '积雪 {d}',
   '{n} new in 24h': '24 小时新雪 {n}',
   'JMA AMeDAS, {ago}': '日本气象厅 AMeDAS，{ago}',
-  'No JMA warnings or advisories in effect now.': '目前没有日本气象厅的警报或注意报。',
+  "{from}–{to}": "{from}–{to}",
+  "until {time}": "到 {time}",
+  "from {time}": "{time}起",
+  "noon": "中午",
+  "midnight": "午夜",
+  "Violent wind with snow is expected to cause serious damage, including whiteouts from blowing snow.": "预计伴有降雪的暴风将造成严重灾害，包括吹雪导致的白茫茫一片、看不清路。",
+  "Violent wind is expected to cause serious damage.": "预计暴风将造成严重灾害。",
+  "Snowfall or snow on the ground is expected to cause serious damage to buildings or traffic.": "预计降雪或积雪将对房屋或交通造成严重灾害。",
+  "Wind with snow as violent as a once-in-decades typhoon is expected.": "预计将出现与数十年一遇台风强度相当、伴有降雪的暴风。",
+  "Wind as violent as a once-in-decades typhoon is expected.": "预计将出现与数十年一遇台风强度相当的暴风。",
+  "Once-in-decades snowfall is expected.": "预计将出现数十年一遇的大雪。",
+  "Snowfall or snow on the ground may damage buildings or disrupt traffic.": "降雪或积雪可能损坏房屋或影响交通。",
+  "Strong wind with snow may cause damage, and blowing snow may cut visibility. It doesn't mean heavy snow as well.": "伴有降雪的强风可能造成灾害，吹雪可能使能见度变差。这并不表示同时有大雪。",
+  "Lightning, with possible strong gusts and hail.": "有雷电，可能伴有强阵风和冰雹。",
+  "Strong wind may cause damage.": "强风可能造成灾害。",
+  "Thick fog may cut visibility enough to disrupt traffic.": "浓雾可能使能见度变差，影响交通。",
+  "Snow sliding off slopes may hurt people or damage buildings.": "山坡上的积雪滑落可能伤人或损坏房屋。",
+  "Cold may freeze and burst water pipes or damage crops.": "低温可能使水管冻结破裂，或损害农作物。",
+  "Water vapor or spray freezing onto power and phone lines may break them, and onto ships may capsize them.": "水汽或浪花冻结在电线、通信线上可能使其断裂，冻结在船上可能使船倾覆。",
+  "Snow sticking to power lines and pylons may break the lines or bring pylons down; it happens most near 0°C. Expect possible power cuts and fallen lines or trees on roads.": "积雪附着在电线和输电塔上，可能压断电线或压倒输电塔；气温在 0°C 左右时最容易发生。可能停电，路上也可能有倒下的电线或树木。",
+  "Weather warnings and advisories are the Japan Meteorological Agency's, for the town each resort is in. For today, the ones in effect now, plus any JMA expects later today; for the next day, the ones JMA expects, from its timeline, which looks about 24 hours ahead in 3-hour steps (avalanche and low temperature by day, to the end of the next day), with the hours when it's not the whole day. JMA doesn't issue them further ahead. An advisory (amber) means the weather may cause damage or trouble; a warning (red) means serious damage is expected. They're written for everyone in the town, not for skiers: roads, power lines and buildings as much as the mountain. Each one links to JMA's own explanation of it, in Japanese, under its Japanese name.": "天气警报和注意报来自日本气象厅，针对各滑雪场所在的市町村。今天显示目前生效的，以及预计今天稍后发布的；第二天显示日本气象厅预计的，来自其时间序列预报（约 24 小时内、每 3 小时一段；雪崩和低温按天，到第二天结束），不是全天时注明时段。更远的日子日本气象厅不发布。注意报（橙色）表示天气可能造成灾害或不便；警报（红色）表示预计会造成严重灾害。它们是发给全镇居民的，不只针对滑雪者：道路、电线和房屋与山上同样受关注。每一项旁边是它的日文名称，点击可查看日本气象厅对它的说明（日文）。",
   'High / low at the base, {span}': '山脚最高/最低气温（{span}）',
   'rain {mm} mm': '雨 {mm} 毫米',
   'inches': '英寸',
@@ -183,5 +217,4 @@ window.ZH = {
   "model at summit: {n}": "模型（山顶）：{n}",
   "Fresh snow {day}": "新雪（{day}）",
   "today": "今天",
-  "tomorrow": "明天",
 };

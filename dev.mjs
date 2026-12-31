@@ -1,5 +1,6 @@
 // Local preview server with live reload. Not used by the site itself.
-// Serves this directory with caching off and reloads open pages when any file here changes.
+// Serves this directory with caching off and reloads open pages when any file here changes. Rewrites zh/index.html
+// (tools/zh-page.mjs) at start and whenever index.html or i18n-zh.js changes, so /zh/ stays in step.
 //
 // Usage: node dev.mjs [port]   (default 8787)
 
@@ -7,6 +8,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
+import { write as writeZh } from './tools/zh-page.mjs';
 
 const ROOT = import.meta.dirname;
 const PORT = +process.argv[2] || 8787;
@@ -14,10 +16,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
   '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8' };
 const RELOAD = `<script>new EventSource('/__reload').onmessage = () => location.reload();</script>`;
 
+const zh = () => { try { if (writeZh()) console.log('wrote zh/index.html'); } catch (err) { console.error(`zh/index.html not written: ${err.message}`); } };
+zh();
+
 const clients = new Set();
 let timer;
 watch(ROOT, { recursive: true }, (_, file) => {
   if (!file || file.startsWith('.git')) return;
+  if (file === 'index.html' || file === 'i18n-zh.js') zh();  // its own write comes back here and reloads as one change
   clearTimeout(timer);  // editors write a file in several steps; reload once
   timer = setTimeout(() => {
     console.log(`changed: ${file}, reloading ${clients.size} page(s)`);

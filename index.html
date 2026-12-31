@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Google tag (served through container GTM-T8BRDPNG) -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T8BRDPNG"></script>
 <script>
@@ -20,31 +22,75 @@
     beforeSend: event => BOT ? null : event,
   });
 </script>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hokkaido Powder Conditions: Niseko, Rusutsu, Kiroro snow, wind and roads</title>
+<title>Niseko, Rusutsu &amp; Kiroro snow forecast, lifts and roads</title>
 <meta name="description" content="For skiers in Hokkaido choosing between Niseko, Rusutsu and Kiroro: JMA snow forecast, summit wind, lifts on hold, measured snow, weather warnings, and road closures and cameras from Sapporo, New Chitose Airport and Lake Toya on one page.">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b5d8f">
 <link rel="canonical" href="https://japow.ahtang.com/">
+<!-- Chinese is /zh/ (zh/index.html, made by tools/zh-page.mjs); / is English, and Chinese for a browser set to Chinese. -->
+<link rel="alternate" hreflang="en" href="https://japow.ahtang.com/">
+<link rel="alternate" hreflang="zh-Hans" href="https://japow.ahtang.com/zh/">
+<link rel="alternate" hreflang="x-default" href="https://japow.ahtang.com/">
+<meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hokkaido Powder Conditions">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:url" content="https://japow.ahtang.com/">
 <meta property="og:title" content="Hokkaido Powder Conditions">
 <meta property="og:description" content="Niseko, Rusutsu and Kiroro: snow forecast, summit wind, lifts on hold, road closures and cameras in one place.">
+<meta property="og:image" content="https://japow.ahtang.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hokkaido Powder Conditions: snow, wind, lifts and roads for Niseko, Rusutsu and Kiroro">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://japow.ahtang.com/#website",
+      "name": "Hokkaido Powder Conditions",
+      "alternateName": ["Japow", "北海道粉雪状况"],
+      "url": "https://japow.ahtang.com/",
+      "inLanguage": ["en", "zh-CN"]
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Hokkaido Powder Conditions",
+      "url": "https://japow.ahtang.com/",
+      "isPartOf": { "@id": "https://japow.ahtang.com/#website" },
+      "description": "For skiers in Hokkaido choosing between Niseko, Rusutsu and Kiroro: JMA snow forecast, summit wind, lifts on hold, measured snow, weather warnings, and road closures and cameras from Sapporo, New Chitose Airport and Lake Toya on one page.",
+      "inLanguage": "en",
+      "applicationCategory": "TravelApplication",
+      "operatingSystem": "Any",
+      "isAccessibleForFree": true,
+      "image": "https://japow.ahtang.com/og.png",
+      "about": [
+        { "@type": "SkiResort", "name": "Niseko United", "alternateName": "ニセコユナイテッド", "sameAs": "https://www.niseko.ne.jp/en/" },
+        { "@type": "SkiResort", "name": "Rusutsu Resort", "alternateName": "ルスツリゾート", "sameAs": "https://rusutsu.com/en/" },
+        { "@type": "SkiResort", "name": "Kiroro", "alternateName": "キロロ", "sameAs": "https://www.kiroro.co.jp/en/" }
+      ]
+    }
+  ]
+}
+</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
   integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="anonymous">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
   integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous"></script>
-<script src="i18n-zh.js"></script>
+<script src="/i18n-zh.js"></script>
 <script>
   // Apply a saved theme and the language before first paint, so the page doesn't flash.
   try {
     const p = JSON.parse(localStorage.getItem('japow.prefs')) || {};
     if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme;
     const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
-    const zh = p.lang === 'zh' || (p.lang !== 'en' && langs[0]?.toLowerCase().startsWith('zh'));
+    // A saved choice wins, then the URL (/zh/), then the browser's language; see lang().
+    const zh = p.lang === 'zh' || (p.lang !== 'en' && (/^\/zh(\/|$)/.test(location.pathname) || langs[0]?.toLowerCase().startsWith('zh')));
     document.documentElement.lang = zh ? 'zh-CN' : 'en';
   } catch {}
 </script>
@@ -142,8 +188,17 @@
   .card .row .wxi { font-size: 16px; }
   .card .sub2 { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .row b { font-weight: 600; }
-  .warnings { display: flex; flex-wrap: wrap; gap: 4px; }
-  .wchip { font-size: 12px; border-radius: 4px; padding: 1px 6px; background: var(--warnbg); color: var(--warn); white-space: nowrap; }
+  /* The JMA line: "JMA:" in its own column, the chips (or the phrase) running beside it as text, so the label is
+     never alone on a line and ◊ follows the last word. A chip may break between its name, JMA's Japanese name and its
+     hours, never inside one (.nw: 暴风雪特别警报（暴風雪特別警報） is too wide for a phone in one piece), and keeps its
+     padding on every line (box-decoration-break). */
+  .warnings { display: flex; gap: 4px; align-items: baseline; }
+  .warnings > .note { flex: none; white-space: nowrap; }
+  .wlist { min-width: 0; line-height: 1.75; }
+  .wlist .wchip { margin-right: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .nw { white-space: nowrap; }
+  .wchip { font-size: 12px; text-decoration: none; border-radius: 4px; padding: 1px 6px; background: var(--warnbg); color: var(--warn); }
+  .wchip:hover { text-decoration: underline; }
   .wchip.w { background: var(--badbg); color: var(--bad); font-weight: 600; }
   .area { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
   .area summary { cursor: pointer; }
@@ -304,6 +359,7 @@
     <p id="noteAmedas"><sup aria-hidden="true">§</sup><span data-t>Measured snow is from the Japan Meteorological Agency's AMeDAS station in the town below each resort (Kutchan for Niseko, Kimobetsu for Rusutsu, Akaigawa for Kiroro), not the resort's own report: snow on the ground at the station now and the new snow in the last 24 hours, hourly. The stations are in the valley, so they usually read lower than the resort's own depth up the mountain.</span></p>
     <p id="noteLifts"><sup aria-hidden="true">#</sup><span data-t>Lifts and the resort report are each resort's own, from yukiyama (Niseko's four areas, Kiroro, Rusutsu's snow numbers) and rusutsu.com (Rusutsu's lifts). The card shows how many lifts are running and names the ones slowed (usually wind) or on hold (standby or temporarily suspended; they may restart when the wind drops); every lift is on the resort's page (Details) and app. Lift hours on the card are the hours most of the area's lifts keep today; outside the earliest start and the latest stop, the lifts are closed. New snow in a report is what the resort measured since its last report.</span> <span id="noteLiftsHead" data-t hidden>Lifts that keep other hours today:</span></p>
     <ul id="noteLiftsList" hidden></ul>
+    <p id="noteWarn"><sup aria-hidden="true">◊</sup><span data-t>Weather warnings and advisories are the Japan Meteorological Agency's, for the town each resort is in. For today, the ones in effect now, plus any JMA expects later today; for the next day, the ones JMA expects, from its timeline, which looks about 24 hours ahead in 3-hour steps (avalanche and low temperature by day, to the end of the next day), with the hours when it's not the whole day. JMA doesn't issue them further ahead. An advisory (amber) means the weather may cause damage or trouble; a warning (red) means serious damage is expected. They're written for everyone in the town, not for skiers: roads, power lines and buildings as much as the mountain. Each one links to JMA's own explanation of it, in Japanese, under its Japanese name.</span></p>
     <p id="noteGrid"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, each cell is one resort on one day: the weather icon is the most common weather at the base during lift hours (9am–4pm); the snow is the summit's fresh snow for that ski day (4pm the day before to 4pm, as on the cards); the gust is the strongest at the summit during lift hours, colored amber above 50 km/h and red above 70; and −1° / −9°C is the base's high and low during lift hours. Rain shows when the base gets 1 mm or more. Tap a day to pick it.</span></p>
     <p id="noteRoads"><sup aria-hidden="true">†</sup><span data-t>Closures and restrictions are MLIT's (Japan's road ministry), for national routes and Hokkaido's roads, refreshed every 5 minutes; a closure counts for a route when part of it is on the route's roads. Expressways (NEXCO: Do-O, Sasson and Shiribeshi expressways) aren't included; check NEXCO before taking one. Distances are along the route's roads; for drive times with traffic, use the Google Maps link.</span></p>
     <p id="noteStations"><sup aria-hidden="true">°</sup><span data-t>Road weather stations are MLIT's sensors beside the road: air temperature, road surface temperature (a surface near 0°C is when roads ice up most), snow depth beside the road and wind. Weather at the passes is the forecast (Open-Meteo) at each pass's height for the next 6 hours.</span></p>
@@ -423,14 +479,36 @@ const OTHER_RESORTS = [
   { name: 'Kamui Ski Links', ja: 'カムイスキーリンクス', zh: '神居滑雪场', lat: 43.7009, lon: 142.1993, color: '#e02010', pass: 'Indy' },
   { name: 'Asahidake', ja: '旭岳', zh: '旭岳', lat: 43.6574, lon: 142.8118, color: '#003000' },
 ];
-// JMA warning and advisory codes (the r8 feed, from 2026): code → [English, Chinese, is a warning (警報) not an advisory].
+// JMA warning and advisory codes (the r8 feed, from 2026): code → [English, Chinese, is a warning (警報) not an advisory,
+// Japanese, as JMA's explanation page (WARN_KINDS) names it].
 const WARN = {
-  '02': ['Snowstorm warning', '暴风雪警报', 1], '05': ['Storm warning', '暴风警报', 1], '06': ['Heavy snow warning', '大雪警报', 1],
-  '32': ['Snowstorm emergency warning', '暴风雪特别警报', 1], '35': ['Storm emergency warning', '暴风特别警报', 1], '36': ['Heavy snow emergency warning', '大雪特别警报', 1],
-  '12': ['Heavy snow advisory', '大雪注意报', 0], '13': ['Gale and snow advisory', '风雪注意报', 0], '14': ['Thunderstorm advisory', '雷电注意报', 0],
-  '15': ['Gale advisory', '强风注意报', 0], '20': ['Dense fog advisory', '浓雾注意报', 0], '22': ['Avalanche advisory', '雪崩注意报', 0],
-  '23': ['Low temperature advisory', '低温注意报', 0], '25': ['Ice accretion advisory', '结冰注意报', 0], '26': ['Snow accretion advisory', '积雪附着注意报', 0],
+  '02': ['Snowstorm warning', '暴风雪警报', 1, '暴風雪警報'], '05': ['Storm warning', '暴风警报', 1, '暴風警報'], '06': ['Heavy snow warning', '大雪警报', 1, '大雪警報'],
+  '32': ['Snowstorm emergency warning', '暴风雪特别警报', 1, '暴風雪特別警報'], '35': ['Storm emergency warning', '暴风特别警报', 1, '暴風特別警報'], '36': ['Heavy snow emergency warning', '大雪特别警报', 1, '大雪特別警報'],
+  '12': ['Heavy snow advisory', '大雪注意报', 0, '大雪注意報'], '13': ['Gale and snow advisory', '风雪注意报', 0, '風雪注意報'], '14': ['Thunderstorm advisory', '雷电注意报', 0, '雷注意報'],
+  '15': ['Gale advisory', '强风注意报', 0, '強風注意報'], '20': ['Dense fog advisory', '浓雾注意报', 0, '濃霧注意報'], '22': ['Avalanche advisory', '雪崩注意报', 0, 'なだれ注意報'],
+  '23': ['Low temperature advisory', '低温注意报', 0, '低温注意報'], '25': ['Ice accretion advisory', '结冰注意报', 0, '着氷注意報'], '26': ['Snow accretion advisory', '积雪附着注意报', 0, '着雪注意報'],
 };
+// What each one is issued for, from JMA's explanation page (WARN_KINDS), shown when hovering over a card's chip.
+const WARN_MEANS = {
+  '02': "Violent wind with snow is expected to cause serious damage, including whiteouts from blowing snow.",
+  '05': "Violent wind is expected to cause serious damage.",
+  '06': "Snowfall or snow on the ground is expected to cause serious damage to buildings or traffic.",
+  '32': "Wind with snow as violent as a once-in-decades typhoon is expected.",
+  '35': "Wind as violent as a once-in-decades typhoon is expected.",
+  '36': "Once-in-decades snowfall is expected.",
+  '12': "Snowfall or snow on the ground may damage buildings or disrupt traffic.",
+  '13': "Strong wind with snow may cause damage, and blowing snow may cut visibility. It doesn't mean heavy snow as well.",
+  '14': "Lightning, with possible strong gusts and hail.",
+  '15': "Strong wind may cause damage.",
+  '20': "Thick fog may cut visibility enough to disrupt traffic.",
+  '22': "Snow sliding off slopes may hurt people or damage buildings.",
+  '23': "Cold may freeze and burst water pipes or damage crops.",
+  '25': "Water vapor or spray freezing onto power and phone lines may break them, and onto ships may capsize them.",
+  '26': "Snow sticking to power lines and pylons may break the lines or bring pylons down; it happens most near 0°C. Expect possible power cuts and fallen lines or trees on roads.",
+};
+// JMA's page explaining each kind of warning and advisory (Japanese only; it has no anchors, so a chip links to its
+// paragraph with a text fragment, "着雪注意報は…").
+const WARN_KINDS = 'https://www.jma.go.jp/jma/kishou/know/bosai/warning_kind.html';
 const LIFT_HOURS = [9, 16];  // summit gusts are judged over these hours
 // Those hours as words for labels ("9am–4pm", "9–16 点"), so a label says which hours rather than "lift hours", which
 // read like a list of the lifts' hours.
@@ -464,13 +542,20 @@ function saveUrl() {
   const p = new URLSearchParams();
   if (state.day && state.day !== today()) p.set('day', state.day);
   if (state.route) p.set('route', state.route);
-  const url = location.pathname + (p.size ? `?${p}` : '');
+  if (q.has('localapi')) p.set('localapi', '');
+  const url = langPath() + (p.size ? `?${p}` : '');
   if (url !== location.pathname + location.search) history.replaceState(null, '', url);
 }
 
 // ---------- language ----------
 const browserLang = () => { const l = navigator.languages?.length ? navigator.languages : [navigator.language]; return l[0]?.toLowerCase().startsWith('zh') ? 'zh' : 'en'; };
-const lang = () => state.lang === 'auto' ? browserLang() : state.lang;
+// The language shown: the one picked with EN/中文 (saved), else the URL's (/zh/ is Chinese; / says nothing), else the
+// browser's. So a shared /zh/ link opens in Chinese, but not for someone who has picked English.
+const URL_LANG = /^\/zh(\/|$)/.test(location.pathname) ? 'zh' : null;
+const lang = () => state.lang === 'auto' ? URL_LANG || browserLang() : state.lang;
+// Keep the path on the language shown, so a copied link opens in it: /zh/ for Chinese, / for English.
+const langPath = () => lang() === 'zh' ? '/zh/' : '/';
+function syncLangPath() { if (location.pathname !== langPath()) history.replaceState(null, '', langPath() + location.search + location.hash); }
 function t(text, vars) {
   let s = lang() === 'zh' ? (window.ZH?.[text] ?? text) : text;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
@@ -480,9 +565,12 @@ const locale = () => lang() === 'zh' ? 'zh-CN' : 'en-US';
 // A place's name: in English the romaji with the Japanese after it (to match signs and Japanese-only sources); in
 // Chinese the Chinese name, with the Japanese only when it's written differently (katakana, or a simplified kanji).
 function pname(p, { kanji = true } = {}) {
-  if (lang() === 'zh') return esc(p.zh || p.name) + (kanji && p.ja && p.ja !== p.zh ? ` <span class="ja">${esc(p.ja)}</span>` : '');
-  return esc(p.name) + (kanji && p.ja ? ` <span class="ja">${esc(p.ja)}</span>` : '');
+  if (lang() === 'zh') return esc(p.zh || p.name) + (kanji && p.ja && p.ja !== p.zh ? jaAfter(p.ja) : '');
+  return esc(p.name) + (kanji && p.ja ? jaAfter(p.ja) : '');
 }
+// The Japanese after a name: in Chinese in full-width brackets, no space (二世谷（ニセコ）, 雪崩注意报（なだれ注意報）), as
+// the lift names do; in English after a space (Niseko ニセコ).
+const jaAfter = (ja, attrs = 'class="ja"') => lang() === 'zh' ? `<span ${attrs}>（${esc(ja)}）</span>` : ` <span ${attrs}>${esc(ja)}</span>`;
 const pplain = p => lang() === 'zh' ? (p.zh || p.name) : p.name;
 function applyStatic() {
   for (const el of document.querySelectorAll('[data-t]')) {
@@ -490,7 +578,7 @@ function applyStatic() {
     el.innerHTML = t(el.dataset.en);
   }
   document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
-  document.title = t('Hokkaido Powder Conditions: Niseko, Rusutsu, Kiroro snow, wind and roads');
+  document.title = t('Niseko, Rusutsu & Kiroro snow forecast, lifts and roads');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
   for (const b of document.querySelectorAll('[data-theme-pick]')) { const l = { auto: t('Auto'), light: t('Light'), dark: t('Dark') }[b.dataset.themePick]; b.title = l; b.setAttribute('aria-label', l); }
   document.querySelector('#prefs .pclose').setAttribute('aria-label', t('Close'));
@@ -566,7 +654,7 @@ async function fetchJson(url, kind, { retry = true, timeout = 30000 } = {}) {
 }
 
 // ---------- data ----------
-const data = { wx: null, amedas: {}, warn: {}, yuki: {}, resorts: null, road: null, routes: null, errors: {} };
+const data = { wx: null, amedas: {}, warn: {}, warnTl: {}, yuki: {}, resorts: null, road: null, routes: null, errors: {} };
 
 // Open-Meteo: one request for every point. Snow, temperature and weather from JMA's own models (jma_seamless: MSM
 // 5 km for the first days, then GSM), which handle Hokkaido's sea-effect snow better than the global models; gusts
@@ -633,15 +721,82 @@ async function loadAmedas() {
 
 // JMA warnings (the r8 feed that replaced warning/data/warning/ in 2026; the old one stopped updating in May 2026).
 // Each office's file holds several reports by element (wind, snow, thunder…); a municipality's kinds with status
-// 発表 (issued) or 継続 (continuing) are in effect.
+// 発表 (issued) or 継続 (continuing) are in effect. That's only now, so the ski day's are from JMA's timeline too
+// (warningTimeline()); a timeline that fails to load leaves today's.
 async function loadWarnings() {
   const offices = [...new Set(RESORTS.map(r => r.jma.office))];
-  const files = await Promise.all(offices.map(o => fetchJson(`https://www.jma.go.jp/bosai/warning/data/r8/${o}.json`, 'jma-warnings')));
+  const [files, timelines] = await Promise.all([
+    Promise.all(offices.map(o => fetchJson(`https://www.jma.go.jp/bosai/warning/data/r8/${o}.json`, 'jma-warnings'))),
+    Promise.all(offices.map(o => fetchJson(`https://www.jma.go.jp/bosai/warning_timeline/data/${o}.json`, 'jma-warnings')
+      .catch(err => { report('jma-warnings', err.message, err.level); return null; }))),
+  ]);
   const byArea = {};
   for (const reports of files) for (const rep of reports) for (const it of rep.warning?.class20Items || []) {
     for (const k of it.kinds || []) if (k.code && (k.status === '発表' || k.status === '継続')) (byArea[it.areaCode] ??= new Set()).add(k.code);
   }
-  for (const r of RESORTS) data.warn[r.id] = [...new Set(r.jma.areas.flatMap(a => [...(byArea[a] || [])]))].filter(c => WARN[c]);
+  for (const r of RESORTS) {
+    data.warn[r.id] = [...new Set(r.jma.areas.flatMap(a => [...(byArea[a] || [])]))].filter(c => WARN[c]);
+    const tl = timelines[offices.indexOf(r.jma.office)];
+    data.warnTl[r.id] = tl ? warningTimeline(tl, r.jma.areas) : null;
+  }
+}
+// JMA's timeline (bosai/warning_timeline/data/<office>.json, what its 警報・注意報の時系列 page shows): each
+// municipality's level for each element in 3-hour blocks about 24 hours ahead, and by day for today and tomorrow for
+// some (avalanche, low temperature). Levels as that page reads them: 20–22 advisory, 30–31 warning, 41 level 4, 50–51
+// emergency warning; 01 is none, 00 out of season. Element → the WARN codes for advisory, warning, emergency warning;
+// wind is gale and snow (風雪) when the block's wind forecast says so, else gale.
+const TIMELINE_KINDS = {
+  '風危険度': [['13', '02', '32'], ['15', '05', '35']], '雪危険度': [['12', '06', '36']], '雷危険度': [['14']], '濃霧危険度': [['20']],
+  '着氷危険度': [['25']], '着雪危険度': [['26']], 'なだれ危険度': [['22']], '低温危険度': [['23']],
+};
+// → { to: when the 3-hour blocks end (ms), blocks: [{ code, from, to, daily }] }, at advisory level and up.
+function warningTimeline(tl, areas) {
+  const out = { to: 0, blocks: [] };
+  for (const ts of tl.timeSeries || []) {
+    // JMA writes durations as PT3H / PT24H (Dec 2026); P1D is read too, so a daily series can't pass for 3 hours.
+    const hoursOf = dur => { const m = /^P(?:(\d+)D)?(?:T(\d+)H)?$/.exec(dur || ''); return m && (+(m[1] || 0) * 24 + +(m[2] || 0)) || 3; };
+    const spans = (ts.timeDefines || []).map(d => { const from = Date.parse(d.dateTime); return { from, to: from + hoursOf(d.duration) * 3600e3 }; });
+    const daily = spans.length && spans[0].to - spans[0].from >= 24 * 3600e3;
+    if (!daily) for (const sp of spans) out.to = Math.max(out.to, sp.to);
+    for (const it of ts.class20Items || []) {
+      if (!areas.includes(it.areaCode)) continue;
+      const windSnow = (it.kinds || []).flatMap(k => k.forecastParts || []).find(f => f.type === '風向')?.locals?.[0]?.values?.map(v => v.condition === '風雪') || [];
+      for (const k of it.kinds || []) for (const part of k.significancyParts || []) {
+        const kinds = TIMELINE_KINDS[part.type];
+        if (!kinds) continue;
+        spans.forEach((sp, i) => {
+          const level = Math.max(0, ...(part.locals || []).map(l => +(l.codes?.[i]) || 0));
+          if (level < 20) return;
+          const codes = kinds[kinds.length > 1 && !windSnow[i] ? 1 : 0];
+          const code = codes[Math.min(level >= 50 ? 2 : level >= 30 ? 1 : 0, codes.length - 1)];
+          out.blocks.push({ code, from: sp.from, to: sp.to, daily });
+        });
+      }
+    }
+  }
+  return out;
+}
+// The warnings and advisories for a resort on the picked ski day: { code, from, to } with the hours they apply (null
+// when it's all day, by day, or not known), or null when JMA has nothing that far ahead. Today's are the ones in effect
+// now plus any the timeline expects later today.
+function dayWarnings(r) {
+  const d = state.day, now = Date.now(), start = Date.parse(`${d}T00:00:00+09:00`), end = start + 24 * 3600e3;
+  const tl = data.warnTl[r.id], isToday = d === today(), nowCodes = isToday ? data.warn[r.id] || [] : [];
+  const byCode = new Map(nowCodes.map(c => [c, { code: c, now: true, from: null, to: null, daily: false, any: false }]));
+  for (const b of tl?.blocks || []) {
+    if (b.from >= end || b.to <= Math.max(start, now)) continue;
+    const w = byCode.get(b.code) || byCode.set(b.code, { code: b.code, now: false, from: null, to: null, daily: false, any: false }).get(b.code);
+    if (b.daily) { w.daily = true; continue; }
+    w.from = w.any ? Math.min(w.from, b.from) : b.from; w.to = w.any ? Math.max(w.to, b.to) : b.to; w.any = true;
+  }
+  const list = [...byCode.values()].map(w => ({
+    code: w.code,
+    from: !w.daily && w.any && !w.now && w.from > Math.max(start, now) ? w.from : null,
+    to: !w.daily && w.any && w.to < end && w.to < tl.to ? w.to : null,
+  })).sort((a, b) => WARN[b.code][2] - WARN[a.code][2] || a.code - b.code);
+  // How far the timeline reaches into the day: all of it, part of it (until), or none of it.
+  const until = !tl ? (isToday ? null : start) : tl.blocks.some(b => b.daily && b.from < end && b.to > start) || tl.to >= end ? end : Math.max(start, tl.to);
+  return { list, until, isToday, start, end, loaded: !!tl };
 }
 
 // yukiyama: each area's latest snow report (depth at the top and base, new snow, weather) and lift status.
@@ -699,7 +854,7 @@ function rusutsuLifts() {
 }
 async function loadRoad() { data.road = await fetchJson(`${API}/v1/road`, 'japow-api-road'); if (data.road.errors?.length) report('japow-api-road', data.road.errors.join('; '), 'warning'); }
 async function loadRoutes() {
-  data.routes = (await fetchJson('routes.json', 'routes')).routes;
+  data.routes = (await fetchJson('/routes.json', 'routes')).routes;
   // A route from the URL (or saved) brings its start point with it, so a shared ?route= link opens that route even
   // when this browser last looked at routes from somewhere else.
   const r = data.routes.find(x => x.id === state.route);
@@ -752,7 +907,8 @@ function renderDays() {
   if (!state.day || state.day < t0 || state.day > addDays(t0, 9)) state.day = t0;
   $('days').innerHTML = Array.from({ length: 10 }, (_, i) => {
     const d = addDays(t0, i);
-    const label = i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : dayLabel(d);
+    // The day after today goes by its weekday, not "Tomorrow": away from Japan, tomorrow there is often today here.
+    const label = i === 0 ? t('Today') : dayLabel(d);
     return `<button type="button" data-day="${d}" aria-pressed="${d === state.day}"><span class="dn">${esc(label)}</span><span class="ds">${esc(dateLabel(d))}</span></button>`;
   }).join('');
 }
@@ -896,7 +1052,7 @@ function areasRow(r) {
   } else {
     // The resort's own source: rusutsu.com (through the Worker) for Rusutsu, yukiyama for the others.
     const failed = r.areas.some(a => a.noLifts) ? data.errors.resorts : data.errors.yuki;
-    out.push(`<div>${parts([esc(failed ? t('Lift status not available; see the resort’s page.') : t('Loading lift status…')), detailsLink])}</div>`);
+    out.push(`<div>${parts([freeText(failed ? t('Lift status not available; see the resort’s page.') : t('Loading lift status…')), detailsLink])}</div>`);  // a sentence: it wraps
   }
   const trs = per.filter(x => x.tr);
   if (trs.length) {
@@ -919,10 +1075,34 @@ function weatherRow(r, s, b) {
       `${esc(t('Summit'))} <b>${fmtTPair(max(s.temp, lh), min(s.temp, lh))}</b>${fn('‡', 'noteCard')}`,
       rain >= 1 && `<b style="color:var(--bad)">${esc(t('Rain at the base: {mm} mm', { mm: rain.toFixed(0) }))}</b>`]));
   } else out.push(`<span class="note">${esc(data.errors.wx ? t('Forecast not available') : t('Loading forecast…'))}</span>`);
-  const w = data.warn[r.id];
-  if (w?.length) out.push(`<div class="warnings">${w.map(c => `<span class="wchip${WARN[c][2] ? ' w' : ''}">${esc(lang() === 'zh' ? WARN[c][1] : WARN[c][0])}</span>`).join('')}</div>`);
-  else if (w) out.push(`<div class="note">${esc(t('No JMA warnings or advisories in effect now.'))}</div>`);
+  if (r.id in data.warn) out.push(warningsHtml(dayWarnings(r)));
   return row(t('Weather'), out.join(''));
+}
+// A clock hour in Japan time for a warning's hours: "9am", "noon", "3pm"; "9 点" in Chinese.
+const hourWord = ms => {
+  const h = +new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+  return lang() === 'zh' ? `${h} 点` : h === 12 ? t('noon') : h === 0 ? t('midnight') : `${h % 12}${h < 12 ? 'am' : 'pm'}`;
+};
+// The Weather row's JMA line for the picked day: always "JMA:" first and ◊ last, with the chips (each linking to JMA's
+// explanation of its kind, its meaning on hover, and the hours it applies when that's not the whole day) or a short
+// phrase saying why there are none. Which are in effect now and which only expected is the ◊ note's to explain, and
+// the hours show it for later today.
+function warningsHtml({ list, until, isToday, end, loaded }) {
+  const line = body => `<div class="warnings"><span class="note">${esc(t('JMA:'))}</span><span class="wlist">${body}${fn('◊', 'noteWarn')}</span></div>`;
+  const say = text => `<span class="note">${esc(text)}</span>`;
+  if (!isToday && !loaded) return line(say(t("timeline didn't load; only today's are shown")));
+  if (until === null && !list.length) return line(say(t('no warnings or advisories in effect now')));
+  if (!list.length) {
+    // A timeline that ends before now (today) or before the day starts says nothing about the rest of it: no "none
+    // expected until midnight" or until an hour that's already past.
+    if (until <= (isToday ? Date.now() : Date.parse(`${state.day}T00:00:00+09:00`)))
+      return line(say(t(isToday ? 'no warnings or advisories in effect now' : 'warnings and advisories are issued only about a day ahead')));
+    return line(say(until < end ? t('none expected until {time}', { time: hourWord(until) })
+      : isToday ? t('none in effect now or expected today') : t('none expected')));
+  }
+  const hours = w => w.from && w.to ? t('{from}–{to}', { from: hourWord(w.from), to: hourWord(w.to) })
+    : w.to ? t('until {time}', { time: hourWord(w.to) }) : w.from ? t('from {time}', { time: hourWord(w.from) }) : '';
+  return line(list.map(w => `<a class="wchip${WARN[w.code][2] ? ' w' : ''}" href="${WARN_KINDS}#:~:text=${encodeURIComponent(WARN[w.code][3] + 'は')}" target="_blank" rel="noopener" title="${esc(t(WARN_MEANS[w.code]))}"><span class="nw">${esc(lang() === 'zh' ? WARN[w.code][1] : WARN[w.code][0])}</span>${jaAfter(WARN[w.code][3], 'lang="ja" class="nw"')}${hours(w) ? ` · <span class="nw">${esc(hours(w))}</span>` : ''}</a>`).join(''));
 }
 // Model snow at the summit over the last 24 hours (Open-Meteo's past_days), a check on the valley station.
 function modelLast24(s) {
@@ -932,7 +1112,7 @@ function modelLast24(s) {
   return i < 0 ? null : sum(s.snow, Array.from({ length: 24 }, (_, k) => i - k).filter(k => k >= 0));
 }
 function renderCards() {
-  const day = state.day, dn = day === today() ? t('today') : day === addDays(today(), 1) ? t('tomorrow') : dayLabel(day);
+  const day = state.day, dn = day === today() ? t('today') : dayLabel(day);
   $('cards').innerHTML = RESORTS.map(r => {
     const s = data.wx?.[`${r.id}.summit`], b = data.wx?.[`${r.id}.base`];
     const am = data.amedas[r.id], m24 = modelLast24(s);
@@ -1188,7 +1368,7 @@ function initMap() {
   layers = L.layerGroup().addTo(map);
   // The other ski areas stay on the map; their labels are placed again whenever the view or the markers change.
   map._others = OTHER_RESORTS.map(o => L.marker([o.lat, o.lon], { icon: L.divIcon({ className: 'otherpin', html: `<i style="--oc:${o.color}"></i><span></span>`, iconSize: [12, 12] }), keyboard: false, zIndexOffset: -2000 })
-    .bindTooltip(() => `${esc(pplain(o))} <span class="ja">${esc(o.ja)}</span>${o.pass ? `<br>${esc(t('on the {pass} Pass', { pass: o.pass }))}` : ''}`, { direction: 'top', offset: [0, -7] }).addTo(map));
+    .bindTooltip(() => `${esc(pplain(o))}${lang() === 'zh' && o.ja === o.zh ? '' : jaAfter(o.ja)}${o.pass ? `<br>${esc(t('on the {pass} Pass', { pass: o.pass }))}` : ''}`, { direction: 'top', offset: [0, -7] }).addTo(map));
   let queued = 0;
   map.on('zoomend moveend resize layeradd layerremove', () => { queued ||= requestAnimationFrame(() => { queued = 0; placeOtherLabels(map, map._others); }); });
 }
@@ -1309,7 +1489,7 @@ function renderSourceNote(bad) {
 }
 
 // ---------- controls ----------
-$('langPick').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; state.lang = b.dataset.lang; savePrefs(); applyStatic(); renderAll(); mapLabels(); renderTowns(); reloadYuki(); });
+$('langPick').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; state.lang = b.dataset.lang; savePrefs(); syncLangPath(); applyStatic(); renderAll(); mapLabels(); renderTowns(); reloadYuki(); });
 // yukiyama again in the new language (lift names): like a load() round, a failure is recorded for the cards and the !
 // note (each failed area was already reported by loadYuki()), and the areas that did load still render.
 function reloadYuki() {
@@ -1369,6 +1549,7 @@ $('fbOpen').addEventListener('click', () => {
 $('fbClose').addEventListener('click', () => $('fbDlg').close());
 $('fbDlg').addEventListener('click', e => { if (e.target === $('fbDlg')) $('fbDlg').close(); });
 
+syncLangPath();
 applyStatic();
 renderAll();
 load();

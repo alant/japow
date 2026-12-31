@@ -34,6 +34,8 @@ const block = ms => { const d = new Date(ms + 9 * 3600e3); return `${d.toISOStri
 async function checks() {
   const html = await (await get(SITE, 'site')).text();
   if (!html.includes('Hokkaido Powder Conditions')) throw new Error(`site: ${SITE} doesn't look like the Hokkaido page`);
+  const zh = await (await get(new URL('zh/', SITE), 'site /zh/')).text();
+  if (!zh.includes('<html lang="zh-CN">')) throw new Error(`site: ${new URL('zh/', SITE)} isn't the Chinese page (zh/index.html, tools/zh-page.mjs)`);
   const { routes } = await json(new URL('routes.json', SITE), 'routes.json');
   if (!routes?.length || !routes.every(r => r.line?.length > 10)) throw new Error('routes.json: empty or broken');
 
