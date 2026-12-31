@@ -1,0 +1,22 @@
+name: Chinese page
+
+# zh/index.html (the page at /zh/) is made from index.html and i18n-zh.js by tools/zh-page.mjs; fail when it wasn't
+# rewritten after a change to either.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: node tools/zh-page.mjs --check

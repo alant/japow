@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Google tag (served through container GTM-T8BRDPNG) -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T8BRDPNG"></script>
 <script>
@@ -20,31 +22,75 @@
     beforeSend: event => BOT ? null : event,
   });
 </script>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hokkaido Powder Conditions: Niseko, Rusutsu, Kiroro snow, wind and roads</title>
+<title>Niseko, Rusutsu &amp; Kiroro snow forecast, lifts and roads</title>
 <meta name="description" content="For skiers in Hokkaido choosing between Niseko, Rusutsu and Kiroro: JMA snow forecast, summit wind, lifts on hold, measured snow, weather warnings, and road closures and cameras from Sapporo, New Chitose Airport and Lake Toya on one page.">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b5d8f">
 <link rel="canonical" href="https://japow.ahtang.com/">
+<!-- Chinese is /zh/ (zh/index.html, made by tools/zh-page.mjs); / is English, and Chinese for a browser set to Chinese. -->
+<link rel="alternate" hreflang="en" href="https://japow.ahtang.com/">
+<link rel="alternate" hreflang="zh-Hans" href="https://japow.ahtang.com/zh/">
+<link rel="alternate" hreflang="x-default" href="https://japow.ahtang.com/">
+<meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hokkaido Powder Conditions">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:url" content="https://japow.ahtang.com/">
 <meta property="og:title" content="Hokkaido Powder Conditions">
 <meta property="og:description" content="Niseko, Rusutsu and Kiroro: snow forecast, summit wind, lifts on hold, road closures and cameras in one place.">
+<meta property="og:image" content="https://japow.ahtang.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hokkaido Powder Conditions: snow, wind, lifts and roads for Niseko, Rusutsu and Kiroro">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://japow.ahtang.com/#website",
+      "name": "Hokkaido Powder Conditions",
+      "alternateName": ["Japow", "北海道粉雪状况"],
+      "url": "https://japow.ahtang.com/",
+      "inLanguage": ["en", "zh-CN"]
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Hokkaido Powder Conditions",
+      "url": "https://japow.ahtang.com/",
+      "isPartOf": { "@id": "https://japow.ahtang.com/#website" },
+      "description": "For skiers in Hokkaido choosing between Niseko, Rusutsu and Kiroro: JMA snow forecast, summit wind, lifts on hold, measured snow, weather warnings, and road closures and cameras from Sapporo, New Chitose Airport and Lake Toya on one page.",
+      "inLanguage": "en",
+      "applicationCategory": "TravelApplication",
+      "operatingSystem": "Any",
+      "isAccessibleForFree": true,
+      "image": "https://japow.ahtang.com/og.png",
+      "about": [
+        { "@type": "SkiResort", "name": "Niseko United", "alternateName": "ニセコユナイテッド", "sameAs": "https://www.niseko.ne.jp/en/" },
+        { "@type": "SkiResort", "name": "Rusutsu Resort", "alternateName": "ルスツリゾート", "sameAs": "https://rusutsu.com/en/" },
+        { "@type": "SkiResort", "name": "Kiroro", "alternateName": "キロロ", "sameAs": "https://www.kiroro.co.jp/en/" }
+      ]
+    }
+  ]
+}
+</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
   integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="anonymous">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
   integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous"></script>
-<script src="i18n-zh.js"></script>
+<script src="/i18n-zh.js"></script>
 <script>
   // Apply a saved theme and the language before first paint, so the page doesn't flash.
   try {
     const p = JSON.parse(localStorage.getItem('japow.prefs')) || {};
     if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme;
     const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
-    const zh = p.lang === 'zh' || (p.lang !== 'en' && langs[0]?.toLowerCase().startsWith('zh'));
+    // A saved choice wins, then the URL (/zh/), then the browser's language; see lang().
+    const zh = p.lang === 'zh' || (p.lang !== 'en' && (/^\/zh(\/|$)/.test(location.pathname) || langs[0]?.toLowerCase().startsWith('zh')));
     document.documentElement.lang = zh ? 'zh-CN' : 'en';
   } catch {}
 </script>
@@ -142,8 +188,15 @@
   .card .row .wxi { font-size: 16px; }
   .card .sub2 { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .row b { font-weight: 600; }
-  .warnings { display: flex; flex-wrap: wrap; gap: 4px; }
-  .wchip { font-size: 12px; text-decoration: none; border-radius: 4px; padding: 1px 6px; background: var(--warnbg); color: var(--warn); white-space: nowrap; }
+  /* The JMA line: "JMA:" in its own column, the chips (or the phrase) running beside it as text, so the label is
+     never alone on a line and ◊ follows the last word. A chip may break between its name and its hours, never inside
+     either (.nw), and keeps its padding on both lines (box-decoration-break). */
+  .warnings { display: flex; gap: 4px; align-items: baseline; }
+  .warnings > .note { flex: none; white-space: nowrap; }
+  .wlist { min-width: 0; line-height: 1.75; }
+  .wlist .wchip { margin-right: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .nw { white-space: nowrap; }
+  .wchip { font-size: 12px; text-decoration: none; border-radius: 4px; padding: 1px 6px; background: var(--warnbg); color: var(--warn); }
   .wchip:hover { text-decoration: underline; }
   .wchip.w { background: var(--badbg); color: var(--bad); font-weight: 600; }
   .area { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
@@ -488,13 +541,20 @@ function saveUrl() {
   const p = new URLSearchParams();
   if (state.day && state.day !== today()) p.set('day', state.day);
   if (state.route) p.set('route', state.route);
-  const url = location.pathname + (p.size ? `?${p}` : '');
+  if (q.has('localapi')) p.set('localapi', '');
+  const url = langPath() + (p.size ? `?${p}` : '');
   if (url !== location.pathname + location.search) history.replaceState(null, '', url);
 }
 
 // ---------- language ----------
 const browserLang = () => { const l = navigator.languages?.length ? navigator.languages : [navigator.language]; return l[0]?.toLowerCase().startsWith('zh') ? 'zh' : 'en'; };
-const lang = () => state.lang === 'auto' ? browserLang() : state.lang;
+// The language shown: the one picked with EN/中文 (saved), else the URL's (/zh/ is Chinese; / says nothing), else the
+// browser's. So a shared /zh/ link opens in Chinese, but not for someone who has picked English.
+const URL_LANG = /^\/zh(\/|$)/.test(location.pathname) ? 'zh' : null;
+const lang = () => state.lang === 'auto' ? URL_LANG || browserLang() : state.lang;
+// Keep the path on the language shown, so a copied link opens in it: /zh/ for Chinese, / for English.
+const langPath = () => lang() === 'zh' ? '/zh/' : '/';
+function syncLangPath() { if (location.pathname !== langPath()) history.replaceState(null, '', langPath() + location.search + location.hash); }
 function t(text, vars) {
   let s = lang() === 'zh' ? (window.ZH?.[text] ?? text) : text;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
@@ -504,9 +564,12 @@ const locale = () => lang() === 'zh' ? 'zh-CN' : 'en-US';
 // A place's name: in English the romaji with the Japanese after it (to match signs and Japanese-only sources); in
 // Chinese the Chinese name, with the Japanese only when it's written differently (katakana, or a simplified kanji).
 function pname(p, { kanji = true } = {}) {
-  if (lang() === 'zh') return esc(p.zh || p.name) + (kanji && p.ja && p.ja !== p.zh ? ` <span class="ja">${esc(p.ja)}</span>` : '');
-  return esc(p.name) + (kanji && p.ja ? ` <span class="ja">${esc(p.ja)}</span>` : '');
+  if (lang() === 'zh') return esc(p.zh || p.name) + (kanji && p.ja && p.ja !== p.zh ? jaAfter(p.ja) : '');
+  return esc(p.name) + (kanji && p.ja ? jaAfter(p.ja) : '');
 }
+// The Japanese after a name: in Chinese in full-width brackets, no space (二世谷（ニセコ）, 雪崩注意报（なだれ注意報）), as
+// the lift names do; in English after a space (Niseko ニセコ).
+const jaAfter = (ja, attrs = 'class="ja"') => lang() === 'zh' ? `<span ${attrs}>（${esc(ja)}）</span>` : ` <span ${attrs}>${esc(ja)}</span>`;
 const pplain = p => lang() === 'zh' ? (p.zh || p.name) : p.name;
 function applyStatic() {
   for (const el of document.querySelectorAll('[data-t]')) {
@@ -514,7 +577,7 @@ function applyStatic() {
     el.innerHTML = t(el.dataset.en);
   }
   document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
-  document.title = t('Hokkaido Powder Conditions: Niseko, Rusutsu, Kiroro snow, wind and roads');
+  document.title = t('Niseko, Rusutsu & Kiroro snow forecast, lifts and roads');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
   for (const b of document.querySelectorAll('[data-theme-pick]')) { const l = { auto: t('Auto'), light: t('Light'), dark: t('Dark') }[b.dataset.themePick]; b.title = l; b.setAttribute('aria-label', l); }
   document.querySelector('#prefs .pclose').setAttribute('aria-label', t('Close'));
@@ -788,7 +851,7 @@ function rusutsuLifts() {
 }
 async function loadRoad() { data.road = await fetchJson(`${API}/v1/road`, 'japow-api-road'); if (data.road.errors?.length) report('japow-api-road', data.road.errors.join('; '), 'warning'); }
 async function loadRoutes() {
-  data.routes = (await fetchJson('routes.json', 'routes')).routes;
+  data.routes = (await fetchJson('/routes.json', 'routes')).routes;
   // A route from the URL (or saved) brings its start point with it, so a shared ?route= link opens that route even
   // when this browser last looked at routes from somewhere else.
   const r = data.routes.find(x => x.id === state.route);
@@ -1017,19 +1080,23 @@ const hourWord = ms => {
   const h = +new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
   return lang() === 'zh' ? `${h} 点` : h === 12 ? t('noon') : h === 0 ? t('midnight') : `${h % 12}${h < 12 ? 'am' : 'pm'}`;
 };
-// The Weather row's JMA chips for the picked day, each linking to JMA's explanation of its kind, with its meaning on
-// hover and the hours it applies when that's not the whole day.
+// The Weather row's JMA line for the picked day: always "JMA:" first and ◊ last, with the chips (each linking to JMA's
+// explanation of its kind, its meaning on hover, and the hours it applies when that's not the whole day) or a short
+// phrase saying why there are none. Which are in effect now and which only expected is the ◊ note's to explain, and
+// the hours show it for later today.
 function warningsHtml({ list, until, isToday, end, loaded }) {
-  if (!isToday && !loaded) return `<div class="note">${esc(t("JMA's timeline of warnings and advisories didn't load, so only today's are shown."))}</div>`;
-  if (until === null && !list.length) return `<div class="note">${esc(t('No JMA warnings or advisories in effect now.'))}</div>`;
+  const line = body => `<div class="warnings"><span class="note">${esc(t('JMA:'))}</span><span class="wlist">${body}${fn('◊', 'noteWarn')}</span></div>`;
+  const say = text => `<span class="note">${esc(text)}</span>`;
+  if (!isToday && !loaded) return line(say(t("timeline didn't load; only today's are shown")));
+  if (until === null && !list.length) return line(say(t('no warnings or advisories in effect now')));
   if (!list.length) {
-    if (!isToday && until <= Date.parse(`${state.day}T00:00:00+09:00`)) return `<div class="note">${esc(t('JMA issues warnings and advisories only about a day ahead.'))}${fn('◊', 'noteWarn')}</div>`;
-    return `<div class="note">${esc(until < end ? t('No JMA warnings or advisories expected until {time}.', { time: hourWord(until) })
-      : isToday ? t('No JMA warnings or advisories in effect now or expected today.') : t('No JMA warnings or advisories expected.'))}</div>`;
+    if (!isToday && until <= Date.parse(`${state.day}T00:00:00+09:00`)) return line(say(t('warnings and advisories are issued only about a day ahead')));
+    return line(say(until < end ? t('none expected until {time}', { time: hourWord(until) })
+      : isToday ? t('none in effect now or expected today') : t('none expected')));
   }
   const hours = w => w.from && w.to ? t('{from}–{to}', { from: hourWord(w.from), to: hourWord(w.to) })
     : w.to ? t('until {time}', { time: hourWord(w.to) }) : w.from ? t('from {time}', { time: hourWord(w.from) }) : '';
-  return `<div class="warnings">${isToday ? '' : `<span class="note">${esc(t('JMA expects:'))}</span>`}${list.map(w => `<a class="wchip${WARN[w.code][2] ? ' w' : ''}" href="${WARN_KINDS}#:~:text=${encodeURIComponent(WARN[w.code][3] + 'は')}" target="_blank" rel="noopener" title="${esc(t(WARN_MEANS[w.code]))}">${esc(lang() === 'zh' ? WARN[w.code][1] : WARN[w.code][0])} <span lang="ja">${WARN[w.code][3]}</span>${hours(w) ? ` · ${esc(hours(w))}` : ''}</a>`).join('')}${fn('◊', 'noteWarn')}</div>`;
+  return line(list.map(w => `<a class="wchip${WARN[w.code][2] ? ' w' : ''}" href="${WARN_KINDS}#:~:text=${encodeURIComponent(WARN[w.code][3] + 'は')}" target="_blank" rel="noopener" title="${esc(t(WARN_MEANS[w.code]))}"><span class="nw">${esc(lang() === 'zh' ? WARN[w.code][1] : WARN[w.code][0])}${jaAfter(WARN[w.code][3], 'lang="ja"')}</span>${hours(w) ? ` · <span class="nw">${esc(hours(w))}</span>` : ''}</a>`).join(''));
 }
 // Model snow at the summit over the last 24 hours (Open-Meteo's past_days), a check on the valley station.
 function modelLast24(s) {
@@ -1295,7 +1362,7 @@ function initMap() {
   layers = L.layerGroup().addTo(map);
   // The other ski areas stay on the map; their labels are placed again whenever the view or the markers change.
   map._others = OTHER_RESORTS.map(o => L.marker([o.lat, o.lon], { icon: L.divIcon({ className: 'otherpin', html: `<i style="--oc:${o.color}"></i><span></span>`, iconSize: [12, 12] }), keyboard: false, zIndexOffset: -2000 })
-    .bindTooltip(() => `${esc(pplain(o))} <span class="ja">${esc(o.ja)}</span>${o.pass ? `<br>${esc(t('on the {pass} Pass', { pass: o.pass }))}` : ''}`, { direction: 'top', offset: [0, -7] }).addTo(map));
+    .bindTooltip(() => `${esc(pplain(o))}${lang() === 'zh' && o.ja === o.zh ? '' : jaAfter(o.ja)}${o.pass ? `<br>${esc(t('on the {pass} Pass', { pass: o.pass }))}` : ''}`, { direction: 'top', offset: [0, -7] }).addTo(map));
   let queued = 0;
   map.on('zoomend moveend resize layeradd layerremove', () => { queued ||= requestAnimationFrame(() => { queued = 0; placeOtherLabels(map, map._others); }); });
 }
@@ -1416,7 +1483,7 @@ function renderSourceNote(bad) {
 }
 
 // ---------- controls ----------
-$('langPick').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; state.lang = b.dataset.lang; savePrefs(); applyStatic(); renderAll(); mapLabels(); renderTowns(); reloadYuki(); });
+$('langPick').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; state.lang = b.dataset.lang; savePrefs(); syncLangPath(); applyStatic(); renderAll(); mapLabels(); renderTowns(); reloadYuki(); });
 // yukiyama again in the new language (lift names): like a load() round, a failure is recorded for the cards and the !
 // note (each failed area was already reported by loadYuki()), and the areas that did load still render.
 function reloadYuki() {
@@ -1476,6 +1543,7 @@ $('fbOpen').addEventListener('click', () => {
 $('fbClose').addEventListener('click', () => $('fbDlg').close());
 $('fbDlg').addEventListener('click', e => { if (e.target === $('fbDlg')) $('fbDlg').close(); });
 
+syncLangPath();
 applyStatic();
 renderAll();
 load();

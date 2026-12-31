@@ -2,7 +2,22 @@
 // Place names follow what Chinese-speaking skiers use (二世谷, 留寿都, 喜乐乐, 洞爷湖); Japanese road names (中山峠)
 // keep their kanji, since that's what the signs say.
 window.ZH = {
-  'Hokkaido Powder Conditions: Niseko, Rusutsu, Kiroro snow, wind and roads': '北海道粉雪状况：二世谷、留寿都、喜乐乐的降雪、风和路况',
+  // The page title and the <head> descriptions (zh/index.html gets them from here; see tools/zh-page.mjs). 新雪谷 is in
+  // the title and description because many mainland skiers search for Niseko by that name.
+  'Niseko, Rusutsu & Kiroro snow forecast, lifts and roads': '二世谷（新雪谷）、留寿都、喜乐乐降雪预报、缆车与路况',
+  'For skiers in Hokkaido choosing between Niseko, Rusutsu and Kiroro: JMA snow forecast, summit wind, lifts on hold, measured snow, weather warnings, and road closures and cameras from Sapporo, New Chitose Airport and Lake Toya on one page.':
+    '在北海道滑雪，二世谷（新雪谷）、留寿都、喜乐乐选哪个：日本气象厅降雪预报、山顶风力、暂停的缆车、实测积雪、气象警报，以及从札幌、新千岁机场、洞爷湖出发的道路封闭和摄像头，一页看全。',
+  'Niseko, Rusutsu and Kiroro: snow forecast, summit wind, lifts on hold, road closures and cameras in one place.':
+    '二世谷、留寿都、喜乐乐：降雪预报、山顶风力、暂停的缆车、道路封闭和摄像头，一页看全。',
+  'Hokkaido Powder Conditions: snow, wind, lifts and roads for Niseko, Rusutsu and Kiroro': '北海道粉雪状况：二世谷、留寿都、喜乐乐的降雪、风、缆车和路况',
+  // The Weather row's JMA line: "JMA:" then the chips or one of these.
+  'JMA:': '日本气象厅：',
+  'no warnings or advisories in effect now': '目前没有警报或注意报',
+  'none in effect now or expected today': '目前没有，今天也预计没有',
+  'none expected until {time}': '{time}前预计没有',
+  'none expected': '预计没有',
+  'warnings and advisories are issued only about a day ahead': '只提前约一天发布警报和注意报',
+  "timeline didn't load; only today's are shown": '时间序列未能加载，只显示今天的',
   'Close': '关闭',
   'just now': '刚刚',
   '{n} min ago': '{n} 分钟前',
@@ -49,13 +64,6 @@ window.ZH = {
   '{d} on the ground': '积雪 {d}',
   '{n} new in 24h': '24 小时新雪 {n}',
   'JMA AMeDAS, {ago}': '日本气象厅 AMeDAS，{ago}',
-  'No JMA warnings or advisories in effect now.': '目前没有日本气象厅的警报或注意报。',
-  "JMA issues warnings and advisories only about a day ahead.": "日本气象厅只提前约一天发布警报和注意报。",
-  "No JMA warnings or advisories expected until {time}.": "{time}前预计没有日本气象厅的警报或注意报。",
-  "No JMA warnings or advisories in effect now or expected today.": "目前没有日本气象厅的警报或注意报，今天也预计没有。",
-  "No JMA warnings or advisories expected.": "预计没有日本气象厅的警报或注意报。",
-  "JMA expects:": "日本气象厅预计：",
-  "JMA's timeline of warnings and advisories didn't load, so only today's are shown.": "日本气象厅的警报和注意报时间序列未能加载，只显示今天的。",
   "{from}–{to}": "{from}–{to}",
   "until {time}": "到 {time}",
   "from {time}": "{time}起",
