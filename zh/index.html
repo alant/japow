@@ -190,8 +190,9 @@
   .card .sub2 { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .row b { font-weight: 600; }
   /* The JMA line: "JMA:" in its own column, the chips (or the phrase) running beside it as text, so the label is
-     never alone on a line and ◊ follows the last word. A chip may break between its name and its hours, never inside
-     either (.nw), and keeps its padding on both lines (box-decoration-break). */
+     never alone on a line and ◊ follows the last word. A chip may break between its name, JMA's Japanese name and its
+     hours, never inside one (.nw: 暴风雪特别警报（暴風雪特別警報） is too wide for a phone in one piece), and keeps its
+     padding on every line (box-decoration-break). */
   .warnings { display: flex; gap: 4px; align-items: baseline; }
   .warnings > .note { flex: none; white-space: nowrap; }
   .wlist { min-width: 0; line-height: 1.75; }
@@ -753,7 +754,9 @@ const TIMELINE_KINDS = {
 function warningTimeline(tl, areas) {
   const out = { to: 0, blocks: [] };
   for (const ts of tl.timeSeries || []) {
-    const spans = (ts.timeDefines || []).map(d => { const from = Date.parse(d.dateTime); return { from, to: from + (+(/PT(\d+)H/.exec(d.duration)?.[1]) || 3) * 3600e3 }; });
+    // JMA writes durations as PT3H / PT24H (Dec 2026); P1D is read too, so a daily series can't pass for 3 hours.
+    const hoursOf = dur => { const m = /^P(?:(\d+)D)?(?:T(\d+)H)?$/.exec(dur || ''); return m && (+(m[1] || 0) * 24 + +(m[2] || 0)) || 3; };
+    const spans = (ts.timeDefines || []).map(d => { const from = Date.parse(d.dateTime); return { from, to: from + hoursOf(d.duration) * 3600e3 }; });
     const daily = spans.length && spans[0].to - spans[0].from >= 24 * 3600e3;
     if (!daily) for (const sp of spans) out.to = Math.max(out.to, sp.to);
     for (const it of ts.class20Items || []) {
@@ -1050,7 +1053,7 @@ function areasRow(r) {
   } else {
     // The resort's own source: rusutsu.com (through the Worker) for Rusutsu, yukiyama for the others.
     const failed = r.areas.some(a => a.noLifts) ? data.errors.resorts : data.errors.yuki;
-    out.push(`<div>${parts([esc(failed ? t('Lift status not available; see the resort’s page.') : t('Loading lift status…')), detailsLink])}</div>`);
+    out.push(`<div>${parts([freeText(failed ? t('Lift status not available; see the resort’s page.') : t('Loading lift status…')), detailsLink])}</div>`);  // a sentence: it wraps
   }
   const trs = per.filter(x => x.tr);
   if (trs.length) {
@@ -1091,13 +1094,16 @@ function warningsHtml({ list, until, isToday, end, loaded }) {
   if (!isToday && !loaded) return line(say(t("timeline didn't load; only today's are shown")));
   if (until === null && !list.length) return line(say(t('no warnings or advisories in effect now')));
   if (!list.length) {
-    if (!isToday && until <= Date.parse(`${state.day}T00:00:00+09:00`)) return line(say(t('warnings and advisories are issued only about a day ahead')));
+    // A timeline that ends before now (today) or before the day starts says nothing about the rest of it: no "none
+    // expected until midnight" or until an hour that's already past.
+    if (until <= (isToday ? Date.now() : Date.parse(`${state.day}T00:00:00+09:00`)))
+      return line(say(t(isToday ? 'no warnings or advisories in effect now' : 'warnings and advisories are issued only about a day ahead')));
     return line(say(until < end ? t('none expected until {time}', { time: hourWord(until) })
       : isToday ? t('none in effect now or expected today') : t('none expected')));
   }
   const hours = w => w.from && w.to ? t('{from}–{to}', { from: hourWord(w.from), to: hourWord(w.to) })
     : w.to ? t('until {time}', { time: hourWord(w.to) }) : w.from ? t('from {time}', { time: hourWord(w.from) }) : '';
-  return line(list.map(w => `<a class="wchip${WARN[w.code][2] ? ' w' : ''}" href="${WARN_KINDS}#:~:text=${encodeURIComponent(WARN[w.code][3] + 'は')}" target="_blank" rel="noopener" title="${esc(t(WARN_MEANS[w.code]))}"><span class="nw">${esc(lang() === 'zh' ? WARN[w.code][1] : WARN[w.code][0])}${jaAfter(WARN[w.code][3], 'lang="ja"')}</span>${hours(w) ? ` · <span class="nw">${esc(hours(w))}</span>` : ''}</a>`).join(''));
+  return line(list.map(w => `<a class="wchip${WARN[w.code][2] ? ' w' : ''}" href="${WARN_KINDS}#:~:text=${encodeURIComponent(WARN[w.code][3] + 'は')}" target="_blank" rel="noopener" title="${esc(t(WARN_MEANS[w.code]))}"><span class="nw">${esc(lang() === 'zh' ? WARN[w.code][1] : WARN[w.code][0])}</span>${jaAfter(WARN[w.code][3], 'lang="ja" class="nw"')}${hours(w) ? ` · <span class="nw">${esc(hours(w))}</span>` : ''}</a>`).join(''));
 }
 // Model snow at the summit over the last 24 hours (Open-Meteo's past_days), a check on the valley station.
 function modelLast24(s) {
