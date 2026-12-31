@@ -305,7 +305,7 @@
     <p id="noteAmedas"><sup aria-hidden="true">§</sup><span data-t>Measured snow is from the Japan Meteorological Agency's AMeDAS station in the town below each resort (Kutchan for Niseko, Kimobetsu for Rusutsu, Akaigawa for Kiroro), not the resort's own report: snow on the ground at the station now and the new snow in the last 24 hours, hourly. The stations are in the valley, so they usually read lower than the resort's own depth up the mountain.</span></p>
     <p id="noteLifts"><sup aria-hidden="true">#</sup><span data-t>Lifts and the resort report are each resort's own, from yukiyama (Niseko's four areas, Kiroro, Rusutsu's snow numbers) and rusutsu.com (Rusutsu's lifts). The card shows how many lifts are running and names the ones slowed (usually wind) or on hold (standby or temporarily suspended; they may restart when the wind drops); every lift is on the resort's page (Details) and app. Lift hours on the card are the hours most of the area's lifts keep today; outside the earliest start and the latest stop, the lifts are closed. New snow in a report is what the resort measured since its last report.</span> <span id="noteLiftsHead" data-t hidden>Lifts that keep other hours today:</span></p>
     <ul id="noteLiftsList" hidden></ul>
-    <p id="noteWarn"><sup aria-hidden="true">◊</sup><span data-t>Weather warnings and advisories are the Japan Meteorological Agency's, for the town each resort is in, in effect now. An advisory (amber) means the weather may cause damage or trouble; a warning (red) means serious damage is expected. They're written for everyone in the town, not for skiers: roads, power lines and buildings as much as the mountain. Each one links to JMA's own explanation of it, in Japanese, under its Japanese name.</span></p>
+    <p id="noteWarn"><sup aria-hidden="true">◊</sup><span data-t>Weather warnings and advisories are the Japan Meteorological Agency's, for the town each resort is in. For today, the ones in effect now, plus any JMA expects later today; for the next day, the ones JMA expects, from its timeline, which looks about 24 hours ahead in 3-hour steps (avalanche and low temperature by day, to the end of the next day), with the hours when it's not the whole day. JMA doesn't issue them further ahead. An advisory (amber) means the weather may cause damage or trouble; a warning (red) means serious damage is expected. They're written for everyone in the town, not for skiers: roads, power lines and buildings as much as the mountain. Each one links to JMA's own explanation of it, in Japanese, under its Japanese name.</span></p>
     <p id="noteGrid"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, each cell is one resort on one day: the weather icon is the most common weather at the base during lift hours (9am–4pm); the snow is the summit's fresh snow for that ski day (4pm the day before to 4pm, as on the cards); the gust is the strongest at the summit during lift hours, colored amber above 50 km/h and red above 70; and −1° / −9°C is the base's high and low during lift hours. Rain shows when the base gets 1 mm or more. Tap a day to pick it.</span></p>
     <p id="noteRoads"><sup aria-hidden="true">†</sup><span data-t>Closures and restrictions are MLIT's (Japan's road ministry), for national routes and Hokkaido's roads, refreshed every 5 minutes; a closure counts for a route when part of it is on the route's roads. Expressways (NEXCO: Do-O, Sasson and Shiribeshi expressways) aren't included; check NEXCO before taking one. Distances are along the route's roads; for drive times with traffic, use the Google Maps link.</span></p>
     <p id="noteStations"><sup aria-hidden="true">°</sup><span data-t>Road weather stations are MLIT's sensors beside the road: air temperature, road surface temperature (a surface near 0°C is when roads ice up most), snow depth beside the road and wind. Weather at the passes is the forecast (Open-Meteo) at each pass's height for the next 6 hours.</span></p>
@@ -590,7 +590,7 @@ async function fetchJson(url, kind, { retry = true, timeout = 30000 } = {}) {
 }
 
 // ---------- data ----------
-const data = { wx: null, amedas: {}, warn: {}, yuki: {}, resorts: null, road: null, routes: null, errors: {} };
+const data = { wx: null, amedas: {}, warn: {}, warnTl: {}, yuki: {}, resorts: null, road: null, routes: null, errors: {} };
 
 // Open-Meteo: one request for every point. Snow, temperature and weather from JMA's own models (jma_seamless: MSM
 // 5 km for the first days, then GSM), which handle Hokkaido's sea-effect snow better than the global models; gusts
@@ -657,15 +657,80 @@ async function loadAmedas() {
 
 // JMA warnings (the r8 feed that replaced warning/data/warning/ in 2026; the old one stopped updating in May 2026).
 // Each office's file holds several reports by element (wind, snow, thunder…); a municipality's kinds with status
-// 発表 (issued) or 継続 (continuing) are in effect.
+// 発表 (issued) or 継続 (continuing) are in effect. That's only now, so the ski day's are from JMA's timeline too
+// (warningTimeline()); a timeline that fails to load leaves today's.
 async function loadWarnings() {
   const offices = [...new Set(RESORTS.map(r => r.jma.office))];
-  const files = await Promise.all(offices.map(o => fetchJson(`https://www.jma.go.jp/bosai/warning/data/r8/${o}.json`, 'jma-warnings')));
+  const [files, timelines] = await Promise.all([
+    Promise.all(offices.map(o => fetchJson(`https://www.jma.go.jp/bosai/warning/data/r8/${o}.json`, 'jma-warnings'))),
+    Promise.all(offices.map(o => fetchJson(`https://www.jma.go.jp/bosai/warning_timeline/data/${o}.json`, 'jma-warnings')
+      .catch(err => { report('jma-warnings', err.message, err.level); return null; }))),
+  ]);
   const byArea = {};
   for (const reports of files) for (const rep of reports) for (const it of rep.warning?.class20Items || []) {
     for (const k of it.kinds || []) if (k.code && (k.status === '発表' || k.status === '継続')) (byArea[it.areaCode] ??= new Set()).add(k.code);
   }
-  for (const r of RESORTS) data.warn[r.id] = [...new Set(r.jma.areas.flatMap(a => [...(byArea[a] || [])]))].filter(c => WARN[c]);
+  for (const r of RESORTS) {
+    data.warn[r.id] = [...new Set(r.jma.areas.flatMap(a => [...(byArea[a] || [])]))].filter(c => WARN[c]);
+    const tl = timelines[offices.indexOf(r.jma.office)];
+    data.warnTl[r.id] = tl ? warningTimeline(tl, r.jma.areas) : null;
+  }
+}
+// JMA's timeline (bosai/warning_timeline/data/<office>.json, what its 警報・注意報の時系列 page shows): each
+// municipality's level for each element in 3-hour blocks about 24 hours ahead, and by day for today and tomorrow for
+// some (avalanche, low temperature). Levels as that page reads them: 20–22 advisory, 30–31 warning, 41 level 4, 50–51
+// emergency warning; 01 is none, 00 out of season. Element → the WARN codes for advisory, warning, emergency warning;
+// wind is gale and snow (風雪) when the block's wind forecast says so, else gale.
+const TIMELINE_KINDS = {
+  '風危険度': [['13', '02', '32'], ['15', '05', '35']], '雪危険度': [['12', '06', '36']], '雷危険度': [['14']], '濃霧危険度': [['20']],
+  '着氷危険度': [['25']], '着雪危険度': [['26']], 'なだれ危険度': [['22']], '低温危険度': [['23']],
+};
+// → { to: when the 3-hour blocks end (ms), blocks: [{ code, from, to, daily }] }, at advisory level and up.
+function warningTimeline(tl, areas) {
+  const out = { to: 0, blocks: [] };
+  for (const ts of tl.timeSeries || []) {
+    const spans = (ts.timeDefines || []).map(d => { const from = Date.parse(d.dateTime); return { from, to: from + (+(/PT(\d+)H/.exec(d.duration)?.[1]) || 3) * 3600e3 }; });
+    const daily = spans.length && spans[0].to - spans[0].from >= 24 * 3600e3;
+    if (!daily) for (const sp of spans) out.to = Math.max(out.to, sp.to);
+    for (const it of ts.class20Items || []) {
+      if (!areas.includes(it.areaCode)) continue;
+      const windSnow = (it.kinds || []).flatMap(k => k.forecastParts || []).find(f => f.type === '風向')?.locals?.[0]?.values?.map(v => v.condition === '風雪') || [];
+      for (const k of it.kinds || []) for (const part of k.significancyParts || []) {
+        const kinds = TIMELINE_KINDS[part.type];
+        if (!kinds) continue;
+        spans.forEach((sp, i) => {
+          const level = Math.max(0, ...(part.locals || []).map(l => +(l.codes?.[i]) || 0));
+          if (level < 20) return;
+          const codes = kinds[kinds.length > 1 && !windSnow[i] ? 1 : 0];
+          const code = codes[Math.min(level >= 50 ? 2 : level >= 30 ? 1 : 0, codes.length - 1)];
+          out.blocks.push({ code, from: sp.from, to: sp.to, daily });
+        });
+      }
+    }
+  }
+  return out;
+}
+// The warnings and advisories for a resort on the picked ski day: { code, from, to } with the hours they apply (null
+// when it's all day, by day, or not known), or null when JMA has nothing that far ahead. Today's are the ones in effect
+// now plus any the timeline expects later today.
+function dayWarnings(r) {
+  const d = state.day, now = Date.now(), start = Date.parse(`${d}T00:00:00+09:00`), end = start + 24 * 3600e3;
+  const tl = data.warnTl[r.id], isToday = d === today(), nowCodes = isToday ? data.warn[r.id] || [] : [];
+  const byCode = new Map(nowCodes.map(c => [c, { code: c, now: true, from: null, to: null, daily: false, any: false }]));
+  for (const b of tl?.blocks || []) {
+    if (b.from >= end || b.to <= Math.max(start, now)) continue;
+    const w = byCode.get(b.code) || byCode.set(b.code, { code: b.code, now: false, from: null, to: null, daily: false, any: false }).get(b.code);
+    if (b.daily) { w.daily = true; continue; }
+    w.from = w.any ? Math.min(w.from, b.from) : b.from; w.to = w.any ? Math.max(w.to, b.to) : b.to; w.any = true;
+  }
+  const list = [...byCode.values()].map(w => ({
+    code: w.code,
+    from: !w.daily && w.any && !w.now && w.from > Math.max(start, now) ? w.from : null,
+    to: !w.daily && w.any && w.to < end && w.to < tl.to ? w.to : null,
+  })).sort((a, b) => WARN[b.code][2] - WARN[a.code][2] || a.code - b.code);
+  // How far the timeline reaches into the day: all of it, part of it (until), or none of it.
+  const until = !tl ? (isToday ? null : start) : tl.blocks.some(b => b.daily && b.from < end && b.to > start) || tl.to >= end ? end : Math.max(start, tl.to);
+  return { list, until, isToday, start, end, loaded: !!tl };
 }
 
 // yukiyama: each area's latest snow report (depth at the top and base, new snow, weather) and lift status.
@@ -776,7 +841,8 @@ function renderDays() {
   if (!state.day || state.day < t0 || state.day > addDays(t0, 9)) state.day = t0;
   $('days').innerHTML = Array.from({ length: 10 }, (_, i) => {
     const d = addDays(t0, i);
-    const label = i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : dayLabel(d);
+    // The day after today goes by its weekday, not "Tomorrow": away from Japan, tomorrow there is often today here.
+    const label = i === 0 ? t('Today') : dayLabel(d);
     return `<button type="button" data-day="${d}" aria-pressed="${d === state.day}"><span class="dn">${esc(label)}</span><span class="ds">${esc(dateLabel(d))}</span></button>`;
   }).join('');
 }
@@ -943,10 +1009,27 @@ function weatherRow(r, s, b) {
       `${esc(t('Summit'))} <b>${fmtTPair(max(s.temp, lh), min(s.temp, lh))}</b>${fn('‡', 'noteCard')}`,
       rain >= 1 && `<b style="color:var(--bad)">${esc(t('Rain at the base: {mm} mm', { mm: rain.toFixed(0) }))}</b>`]));
   } else out.push(`<span class="note">${esc(data.errors.wx ? t('Forecast not available') : t('Loading forecast…'))}</span>`);
-  const w = data.warn[r.id];
-  if (w?.length) out.push(`<div class="warnings">${w.map(c => `<a class="wchip${WARN[c][2] ? ' w' : ''}" href="${WARN_KINDS}#:~:text=${encodeURIComponent(WARN[c][3] + 'は')}" target="_blank" rel="noopener" title="${esc(t(WARN_MEANS[c]))}">${esc(lang() === 'zh' ? WARN[c][1] : WARN[c][0])} <span lang="ja">${WARN[c][3]}</span></a>`).join('')}${fn('◊', 'noteWarn')}</div>`);
-  else if (w) out.push(`<div class="note">${esc(t('No JMA warnings or advisories in effect now.'))}</div>`);
+  if (r.id in data.warn) out.push(warningsHtml(dayWarnings(r)));
   return row(t('Weather'), out.join(''));
+}
+// A clock hour in Japan time for a warning's hours: "9am", "noon", "3pm"; "9 点" in Chinese.
+const hourWord = ms => {
+  const h = +new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+  return lang() === 'zh' ? `${h} 点` : h === 12 ? t('noon') : h === 0 ? t('midnight') : `${h % 12}${h < 12 ? 'am' : 'pm'}`;
+};
+// The Weather row's JMA chips for the picked day, each linking to JMA's explanation of its kind, with its meaning on
+// hover and the hours it applies when that's not the whole day.
+function warningsHtml({ list, until, isToday, end, loaded }) {
+  if (!isToday && !loaded) return `<div class="note">${esc(t("JMA's timeline of warnings and advisories didn't load, so only today's are shown."))}</div>`;
+  if (until === null && !list.length) return `<div class="note">${esc(t('No JMA warnings or advisories in effect now.'))}</div>`;
+  if (!list.length) {
+    if (!isToday && until <= Date.parse(`${state.day}T00:00:00+09:00`)) return `<div class="note">${esc(t('JMA issues warnings and advisories only about a day ahead.'))}${fn('◊', 'noteWarn')}</div>`;
+    return `<div class="note">${esc(until < end ? t('No JMA warnings or advisories expected until {time}.', { time: hourWord(until) })
+      : isToday ? t('No JMA warnings or advisories in effect now or expected today.') : t('No JMA warnings or advisories expected.'))}</div>`;
+  }
+  const hours = w => w.from && w.to ? t('{from}–{to}', { from: hourWord(w.from), to: hourWord(w.to) })
+    : w.to ? t('until {time}', { time: hourWord(w.to) }) : w.from ? t('from {time}', { time: hourWord(w.from) }) : '';
+  return `<div class="warnings">${isToday ? '' : `<span class="note">${esc(t('JMA expects:'))}</span>`}${list.map(w => `<a class="wchip${WARN[w.code][2] ? ' w' : ''}" href="${WARN_KINDS}#:~:text=${encodeURIComponent(WARN[w.code][3] + 'は')}" target="_blank" rel="noopener" title="${esc(t(WARN_MEANS[w.code]))}">${esc(lang() === 'zh' ? WARN[w.code][1] : WARN[w.code][0])} <span lang="ja">${WARN[w.code][3]}</span>${hours(w) ? ` · ${esc(hours(w))}` : ''}</a>`).join('')}${fn('◊', 'noteWarn')}</div>`;
 }
 // Model snow at the summit over the last 24 hours (Open-Meteo's past_days), a check on the valley station.
 function modelLast24(s) {
@@ -956,7 +1039,7 @@ function modelLast24(s) {
   return i < 0 ? null : sum(s.snow, Array.from({ length: 24 }, (_, k) => i - k).filter(k => k >= 0));
 }
 function renderCards() {
-  const day = state.day, dn = day === today() ? t('today') : day === addDays(today(), 1) ? t('tomorrow') : dayLabel(day);
+  const day = state.day, dn = day === today() ? t('today') : dayLabel(day);
   $('cards').innerHTML = RESORTS.map(r => {
     const s = data.wx?.[`${r.id}.summit`], b = data.wx?.[`${r.id}.base`];
     const am = data.amedas[r.id], m24 = modelLast24(s);
