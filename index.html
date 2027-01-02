@@ -119,7 +119,22 @@
     --soft: #1f2a35; --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; --snowbar: #4f7aa6;
     --rusutsu: #8fb3d9; --other: #64717e; --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c5: #c084fc; --c5-ink: #1b1b1b; --cnone: #64717e; color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  /* System fonts only: nothing to download (a CJK web font is megabytes, and Google Fonts is often unreachable in
+     China). Latin fonts first, so numbers and English use them, then each language's own CJK fonts, picked by lang:
+     Chinese in a Japanese font (Hiragino Sans, Yu Gothic) gets Japanese glyph shapes and heavy, tight bold, so the page
+     in Chinese takes PingFang / YaHei / Noto Sans CJK SC, and Japanese names (lang="ja") take Hiragino / Yu Gothic /
+     Noto Sans CJK JP. No system-ui: on Windows it picks its CJK font from the OS language, not the text's. */
+  :root { --latin: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    --sans-ja: var(--latin), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", YuGothic, Meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+    --sans-zh: var(--latin), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", sans-serif;
+    --sans: var(--sans-ja); }
+  :root:lang(zh) { --sans: var(--sans-zh); }
+  [lang|="ja"] { font-family: var(--sans-ja); }
+  [lang|="zh"] { font-family: var(--sans-zh); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); }
+  /* Chinese: a little more air between lines, and a thin space where Chinese meets Latin letters or digits
+     (text-autospace, where supported). */
+  :root:lang(zh) body { line-height: 1.55; text-autospace: normal; }
   a { color: var(--accent); }
   header, main, footer { max-width: 1400px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
   header { padding-top: 16px; }
@@ -271,7 +286,7 @@
   /* TOWNS: drawn like the vector map's own town names (dark grey, white halo), centered on the town. The class is on an
      inner span, as with .rpin: Leaflet's own inline transform on the marker element would override this one. */
   .townlabel { display: inline-block; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; pointer-events: none;
-    font: 600 12px/1.15 "Noto Sans", system-ui, sans-serif; color: #333; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+    font: 600 12px/1.15 "Noto Sans", var(--sans); color: #333; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
   .rpin { display: inline-block; transform: translate(-50%, -50%); pointer-events: none; }
   /* Closure pins, as on epic: 🚧 in a white circle ringed in the closure color; restrictions ringed in amber; a road
      closed all winter a smaller grey 🚫. */
@@ -570,7 +585,7 @@ function pname(p, { kanji = true } = {}) {
 }
 // The Japanese after a name: in Chinese in full-width brackets, no space (二世谷（ニセコ）, 雪崩注意报（なだれ注意報）), as
 // the lift names do; in English after a space (Niseko ニセコ).
-const jaAfter = (ja, attrs = 'class="ja"') => lang() === 'zh' ? `<span ${attrs}>（${esc(ja)}）</span>` : ` <span ${attrs}>${esc(ja)}</span>`;
+const jaAfter = (ja, attrs = 'lang="ja" class="ja"') => lang() === 'zh' ? `<span ${attrs}>（${esc(ja)}）</span>` : ` <span ${attrs}>${esc(ja)}</span>`;
 const pplain = p => lang() === 'zh' ? (p.zh || p.name) : p.name;
 function applyStatic() {
   for (const el of document.querySelectorAll('[data-t]')) {
@@ -1221,9 +1236,9 @@ function closureHtml(c) {
   const ja = c.detail?.ja;
   const kind = `<span class="kind ${c.kind}">${esc(KIND()[c.kind])}</span>`;
   if (!d) return `<li>${kind} ${esc(t('at {km} along the route', { km: fmtKm(c.km) }))} <span class="note">${esc(t('since {when}', { when: timeLabel(c.start) }))}</span></li>`;
-  const road = lang() === 'en' && ja?.road && ja.road !== d.road ? `${esc(d.road)} <span class="ja">${esc(ja.road)}</span>` : esc(d.road);
+  const road = lang() === 'en' && ja?.road && ja.road !== d.road ? `${esc(d.road)} <span lang="ja" class="ja">${esc(ja.road)}</span>` : esc(d.road);
   return `<li>${kind} <b>${road}</b><br>${esc(d.from || '')}${d.to ? ` → ${esc(d.to)}` : ''}${d.length ? ` (${esc(d.length)})` : ''}
-    ${lang() === 'en' && ja?.from ? `<br><span class="ja">${esc(ja.from)}${ja.to ? ` → ${esc(ja.to)}` : ''}</span>` : ''}
+    ${lang() === 'en' && ja?.from ? `<br><span lang="ja" class="ja">${esc(ja.from)}${ja.to ? ` → ${esc(ja.to)}` : ''}</span>` : ''}
     <br><span class="note">${esc([d.reason, d.start && t('since {when}', { when: d.start }), d.end && t('until {when}', { when: d.end })].filter(Boolean).join(' · '))}</span>
     ${d.detour ? `<br><span class="note">${esc(t('Detour: {d}', { d: d.detour }))}</span>` : ''}${d.remarks ? `<br><span class="note">${esc(d.remarks)}</span>` : ''}</li>`;
 }
@@ -1252,7 +1267,7 @@ function renderRoads() {
     if (s.visibility != null) bits.push(`${t('visibility')} ${s.visibility} m`);
     const sf = lang() === 'zh' ? s.surface?.ja : s.surface?.en;
     if (sf) bits.push(esc(sf));
-    return `<li><b>${esc(s.name.ja)}</b> <span class="note">${esc(s.road?.[lang() === 'en' ? 'en' : 'ja'] || '')} · ${fmtKm(s.km)}</span><br>${bits.join(' · ')} <span class="note">${esc(ago(s.t))}</span></li>`;
+    return `<li><b lang="ja">${esc(s.name.ja)}</b> <span class="note">${esc(s.road?.[lang() === 'en' ? 'en' : 'ja'] || '')} · ${fmtKm(s.km)}</span><br>${bits.join(' · ')} <span class="note">${esc(ago(s.t))}</span></li>`;
   }).join('')}</ul>` : '';
   const gmaps = `https://www.google.com/maps/dir/?api=1&origin=${from.lat ?? ''},${from.lon ?? ''}&destination=${route.line.at(-1).join(',')}&travelmode=driving`;
   $('routeInfo').innerHTML = `
@@ -1276,7 +1291,7 @@ function renderCams(cams) {
   $('cams').innerHTML = cams.length ? cams.map((c, i) => {
     const f = c.frames[0];
     return `<button type="button" class="cam" data-cam="${i}">${f ? `<img loading="lazy" src="${esc(f.thumb)}" alt="${esc(c.name.ja)}">` : ''}
-      <div class="cap"><span class="num">${i + 1}</span><b>${esc(c.name.ja)}</b><br><span class="note">${esc(lang() === 'en' ? c.name.en || '' : '')}${lang() === 'en' && c.name.en ? ' · ' : ''}${esc(c.road?.[lang() === 'en' ? 'en' : 'ja'] || '')} · ${fmtKm(c.km)} · ${esc(f ? ago(f.t) : t('no image'))}</span></div></button>`;
+      <div class="cap"><span class="num">${i + 1}</span><b lang="ja">${esc(c.name.ja)}</b><br><span class="note">${esc(lang() === 'en' ? c.name.en || '' : '')}${lang() === 'en' && c.name.en ? ' · ' : ''}${esc(c.road?.[lang() === 'en' ? 'en' : 'ja'] || '')} · ${fmtKm(c.km)} · ${esc(f ? ago(f.t) : t('no image'))}</span></div></button>`;
   }).join('') : `<p class="note">${esc(data.road ? t('No MLIT cameras on this route.') : t('Loading road data…'))}</p>`;
 }
 function openCam(i) {
